@@ -1,5 +1,12 @@
 # Changelog
 
+## Handbook and LuCI help
+
+- Add a [bilingual handbook](https://ecmpilot.nxtrace.org/en/), local planning tools, data downloads, an offline edition and independent documentation builds.
+- Add English and Chinese guidance to both dashboards. The standalone x86_64 LuCI update targets the released 1.0.0-r1 core. The original kit and its signatures are unchanged.
+
+新增[双语手册](https://ecmpilot.nxtrace.org/zh/)、本地计算器、数据及离线下载。两版面板提供双语帮助，独立更新沿用 1.0.0-r1 核心，原套件与签名保留。
+
 ## [1.0.0](docs/releases/v1.0.0.md)
 
 - Select source ports for new IPv4 TCP connections on one or more existing WANs. Track real handshakes separately from discovery, retests and random controls.

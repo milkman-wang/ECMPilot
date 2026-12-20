@@ -1,0 +1,72 @@
+{
+  "tag": "v1.0.0",
+  "url": "https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0",
+  "assets": [
+    {
+      "name": "ECMPilot-v1.0.0-source.tar.gz",
+      "size": 18701198,
+      "sha256": "6060d4285e0cbdcb00770f76dc89fe91a7fa60885fb72a6409b0b4dc93aa9dfd",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/ECMPilot-v1.0.0-source.tar.gz"
+    },
+    {
+      "name": "ECMPilot-v1.0.0-x86_64.tar.gz",
+      "size": 8284763,
+      "sha256": "e9939759275751fc29a0d77a2eeffad4fbdd0ebe61ef72a3dbfcd185dd13085b",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/ECMPilot-v1.0.0-x86_64.tar.gz"
+    },
+    {
+      "name": "RELEASE.md",
+      "size": 2971,
+      "sha256": "cc31fcba2c11e672140d6051fa163fea57f8959017166c112204373e968c8a5b",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/RELEASE.md"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 853,
+      "sha256": "66cd79dff0bfee0e724757d2c542cb68b48e2f4dd6d353e02dd58ef4cb84458a",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/SHA256SUMS"
+    },
+    {
+      "name": "SHA256SUMS.sig",
+      "size": 142,
+      "sha256": "7cd14710aa515bb2fed46a5d46ce930ffbaa91578a084569ec05a62ce2c23b04",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/SHA256SUMS.sig"
+    },
+    {
+      "name": "ecmp-optimizer-1.0.0-r1-x86_64.apk",
+      "size": 2017815,
+      "sha256": "2abf91b8c64501eb1a4225d3ba97096dd8c1778df5e7ba4842b005d22ba45dc5",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/ecmp-optimizer-1.0.0-r1-x86_64.apk"
+    },
+    {
+      "name": "ecmp-optimizer_1.0.0-r1_x86_64.ipk",
+      "size": 2014034,
+      "sha256": "1beae2049d74c901beafbb4b20a5559864dc55fee638207c98507ffc662b86fe",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/ecmp-optimizer_1.0.0-r1_x86_64.ipk"
+    },
+    {
+      "name": "ecmpilot.pub",
+      "size": 98,
+      "sha256": "a3424eb46d8b6726abeee7c79cf1158807729b2d09e1dcab9bc6f26b0336700e",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/ecmpilot.pub"
+    },
+    {
+      "name": "ecmpilot.rsa.pub",
+      "size": 625,
+      "sha256": "5681d64f6d2775225aaa56c3721a6d600b2c420ca559a3fb24a8a5a9148831ba",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/ecmpilot.rsa.pub"
+    },
+    {
+      "name": "luci-app-ecmp-optimizer-1.0.0-r1-x86_64.apk",
+      "size": 2127092,
+      "sha256": "54e5e77fb97fc9b24390a8779fbf56d15631d02abd135cb06d6235138c1b208e",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/luci-app-ecmp-optimizer-1.0.0-r1-x86_64.apk"
+    },
+    {
+      "name": "luci-app-ecmp-optimizer_1.0.0-r1_x86_64.ipk",
+      "size": 2125392,
+      "sha256": "67d720f2b0d9652c2a1e27b4d1d5073158d2d75ff9e7b454124cde73fe839b86",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/v1.0.0/luci-app-ecmp-optimizer_1.0.0-r1_x86_64.ipk"
+    }
+  ]
+}

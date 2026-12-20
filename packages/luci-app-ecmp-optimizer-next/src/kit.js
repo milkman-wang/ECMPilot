@@ -1,6 +1,22 @@
+import { tr } from './lang'
+import { CircleHelp } from 'lucide-vue-next'
 import { h, ref, computed, defineComponent } from 'vue'
 import { NButton, NSelect, NStatistic, NDataTable, NRadioGroup, NRadioButton, NEmpty, NAlert, NProgress } from 'naive-ui'
 import { s, data, stats, widgets } from './store'
+export const HelpButton = defineComponent({
+  props: { topic: String, label: String, text: String },
+  setup(p) {
+    return () => {
+      const title = tr('帮助', 'Help') + (p.label ? ' · ' + p.label : '')
+      return h('button', {
+        type: 'button', title, 'aria-label': p.text || title, 'aria-haspopup': 'dialog',
+        'data-guide': p.topic, class: p.text ? 'mini-link' : 'help-dot',
+        onClick: e => widgets.openHelp(e, p.topic),
+      }, p.text || h(CircleHelp, { size: 16, strokeWidth: 1.9, 'aria-hidden': true }))
+    }
+  },
+})
+
 export const IconBtn = defineComponent({
   props: ['icon', 'label', 'active', 'disabled'],
   setup(p) {
@@ -119,11 +135,11 @@ export const Flag = defineComponent({
       {
         class: [
           'flag',
-          ['优选', '运行中', '可用', '正常', '通过'].includes(p.label)
+          [tr('优选', 'Live'), tr('运行中', 'Running'), tr('可用', 'Ready'), tr('正常', 'Normal'), tr('通过', 'Passed')].includes(p.label)
             ? 'ok'
-            : ['保护降速', '降速中', '学习', '观察', '待复测', '验证'].includes(p.label)
+            : [tr('保护降速', 'Throttled'), tr('降速中', 'Throttled'), tr('学习', 'Learning'), tr('观察', 'Observe'), tr('待复测', 'Pending'), tr('验证', 'Pilot')].includes(p.label)
               ? 'warn'
-              : ['保护暂停', '数据过期', '离线'].includes(p.label) ? 'problem' : 'off',
+              : [tr('保护暂停', 'Paused'), tr('数据过期', 'Stale'), tr('离线', 'Offline')].includes(p.label) ? 'problem' : 'off',
         ],
       },
       p.label,
@@ -137,19 +153,19 @@ export const HistoryNote = defineComponent({
       const end = s.stamp
       if (!end && source.error) return null
       const at = end && widgets.stamp(end / 1000, end >= s.snapshot.day_start * 1000).slice(0, -3)
-      const label = end ? '统计至 ' + at : source.loading ? '读取历史中' : '暂无历史'
+      const label = end ? tr('统计至 ', 'Through ') + at : source.loading ? tr('读取历史中', 'Loading history') : tr('暂无历史', 'No history')
       return h('span', { class: ['hint period-end', { caution: source.delayed }] },
-        label + (source.delayed ? ' · 待汇总' : ''))
+        label + (source.delayed ? tr(' · 待汇总', ' · pending') : ''))
     }
   },
 })
 
 const eventNames = {
-  reload: '配置重载', pause: '保护暂停', resume: '恢复运行', probe_limit: '探测限速',
-  conflict: '端口冲突', empty: '库存用尽', recheck: '复测', relearn: '重新学习',
-  restart: '服务重启', clear: '清空历史', start: '开始运行', stop: '停止运行',
-  dns: '地址检查', apply: '配置应用', history_error: '历史写入失败', incomplete_accounting: '计量不完整',
-  invalid_config: '配置无效', detach: '出口变更',
+  reload: tr('配置重载', 'Reload'), pause: tr('保护暂停', 'Paused'), resume: tr('恢复运行', 'Resumed'), probe_limit: tr('探测限速', 'Rate limit'),
+  conflict: tr('端口冲突', 'Port conflicts'), empty: tr('库存用尽', 'Empty pools'), recheck: tr('复测', 'Retest'), relearn: tr('重新学习', 'Relearn'),
+  restart: tr('服务重启', 'Restart'), clear: tr('清空历史', 'Clear history'), start: tr('开始运行', 'Started'), stop: tr('停止运行', 'Stopped'),
+  dns: tr('地址检查', 'DNS checks'), apply: tr('配置应用', 'Applied'), history_error: tr('历史写入失败', 'History write failed'), incomplete_accounting: tr('计量不完整', 'Partial accounting'),
+  invalid_config: tr('配置无效', 'Invalid config'), detach: tr('出口变更', 'WAN changed'),
 }
 export const Events = defineComponent({
   props: ['target'],
@@ -161,7 +177,7 @@ export const Events = defineComponent({
     const active = computed(() => types.value.includes(selected.value) ? selected.value : '')
     const entries = computed(() => rows.value.filter((r) => !active.value || active.value === r.Event).map((r) => [
       widgets.stamp(r.At),
-      r.Target || '全局',
+      r.Target || tr('全局', 'Global'),
       eventNames[r.Event] || r.Event,
       widgets.reason(r.Detail),
     ]))
@@ -169,30 +185,30 @@ export const Events = defineComponent({
       h(Pick, {
         width: 154,
         options: [
-          { label: '全部事件', value: '' },
+          { label: tr('全部事件', 'All events'), value: '' },
           ...types.value.map((type) => ({ value: type, label: eventNames[type] || type })),
         ],
         modelValue: active.value,
-        label: '事件筛选',
+        label: tr('事件筛选', 'Event filter'),
         'onUpdate:modelValue': (v) => (selected.value = v),
       }),
       source.value.error && h(NAlert, { type: 'error' }, { default: () => source.value.error }),
       entries.value.length
-        ? h(Matrix, { headers: ['时间', '目标', '事件', '记录'], rows: entries.value, pages: 10, left: true })
-        : !source.value.error && h(NEmpty, { description: source.value.loading ? '正在读取' : '暂无事件' }),
+        ? h(Matrix, { headers: [tr('时间', 'Time'), tr('目标', 'Target'), tr('事件', 'Event'), tr('记录', 'Record')], rows: entries.value, pages: 10, left: true })
+        : !source.value.error && h(NEmpty, { description: source.value.loading ? tr('正在读取', 'Loading') : tr('暂无事件', 'No events') }),
     ])
   },
 })
 
 const archiveLabels = {
-  resource: '系统资源', target: '收益与库存', daily: '每日汇总', event: '事件',
-  ports: '端口明细', summary: '端口汇总',
+  resource: tr('系统资源', 'System'), target: tr('收益与库存', 'Gains and ports'), daily: tr('每日汇总', 'Daily summary'), event: tr('事件', 'Event'),
+  ports: tr('端口明细', 'Port records'), summary: tr('端口汇总', 'Port summary'),
 }
 export const Storage = defineComponent({
   setup() {
     return () => {
       const storage = s.snapshot.storage
-      const groups = [['系统与业务', storage?.system], ['端口历史', storage?.ports]]
+      const groups = [[tr('系统与业务', 'System and traffic'), storage?.system], [tr('端口历史', 'Port history'), storage?.ports]]
       const ranges = groups.flatMap(([label, item]) => {
         if (!item) return []
         if (!item.series) return [[label, item]]
@@ -210,7 +226,7 @@ export const Storage = defineComponent({
           ])
         }),
         ranges.length ? h('section', { class: 'archive' }, [
-          h('h3', '归档范围'),
+          h('h3', tr('归档范围', 'Retention')),
           h(Pairs, {
             items: ranges.map(([label, r]) => [
               label,

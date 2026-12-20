@@ -2,9 +2,10 @@
 'require baseclass';
 'require ecmp.ui as widgets';
 
-const periods = ['1 小时', '6 小时', '24 小时', '7 天', '30 天'];
+const { tr } = widgets;
+const periods = [tr('1 小时', '1 h'), tr('6 小时', '6 h'), tr('24 小时', '24 h'), tr('7 天', '7 d'), tr('30 天', '30 d')];
 const quantiles = ['Mean', 'Median', 'P95'];
-const groups = ['随机对照', '独立复测', '真实优选'];
+const groups = [tr('随机对照', 'Random control'), tr('独立复测', 'Retests'), tr('真实优选', 'Live traffic')];
 const kinds = ['Control', 'Recheck', 'Optimized'];
 const ageBins = ['0–5', '5–10', '10–15', '15–30', '30–45', '45–60'];
 
@@ -120,16 +121,16 @@ function summary(rows, prefs) {
 }
 
 function stateOf(target, live, enabled) {
-	if (!target.enabled) return ['停用', 'off'];
-	if (!enabled) return ['暂停', 'off'];
+	if (!target.enabled) return [tr('停用', 'Disabled'), 'off'];
+	if (!enabled) return [tr('暂停', 'Paused'), 'off'];
 	switch (live?.state) {
-	case 'wan_down': return ['离线', 'bad'];
-	case 'paused': return ['暂停', 'caution'];
-	case 'warming': return ['学习', 'caution'];
-	case 'observe': return ['观察', 'caution'];
-	case 'pilot': return ['验证', 'caution'];
-	case 'live': return ['优选', ''];
-	default: return ['未知', 'off'];
+	case 'wan_down': return [tr('离线', 'Offline'), 'bad'];
+	case 'paused': return [tr('暂停', 'Paused'), 'caution'];
+	case 'warming': return [tr('学习', 'Learning'), 'caution'];
+	case 'observe': return [tr('观察', 'Observe'), 'caution'];
+	case 'pilot': return [tr('验证', 'Pilot'), 'caution'];
+	case 'live': return [tr('优选', 'Live'), ''];
+	default: return [tr('未知', 'Unknown'), 'off'];
 	}
 }
 
@@ -150,7 +151,7 @@ function targets(snapshot, configured, rows, prefs, distribution = []) {
 			const merged = metrics.get(t.name).filter(row => matches(row, t));
 			for (const key of kinds) summaryRow[key.toLowerCase()] = metric(merged, key, prefs.measure);
 		}
-		const method = { bands: '分档', percentile: '百分位' }[live.method] || '—';
+		const method = { bands: tr('分档', 'Bands'), percentile: tr('百分位', 'Top 20%') }[live.method] || '—';
 		return {
 			t, live, state, method, history, ...summaryRow,
 			title: widgets.title(t), line: widgets.line(snapshot, t.wan),
@@ -167,7 +168,7 @@ function total(stations, prefs) {
 	const tx = sum(stations, s => s.today?.probe_tx_bytes);
 	const rx = sum(stations, s => s.today?.probe_rx_bytes);
 	const coverage = ratio(sum(stations, s => s.today?.probes_accounted), sum(stations, s => s.today?.probe_attempts));
-	const active = stations.filter(s => s.state[0] === '优选');
+	const active = stations.filter(s => s.state[0] === tr('优选', 'Live'));
 	return {
 		...summary(stations.flatMap(s => s.history), prefs),
 		active: active.length, count: stations.length,

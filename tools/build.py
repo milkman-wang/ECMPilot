@@ -62,7 +62,10 @@ def tar_gz(items):
     return data[:9] + b"\xff" + data[10:]
 
 
-def ipk(stage, name, version, arch, out):
+def ipk(stage, name, version, arch, out, *, require_core=None):
+    depends = ', '.join(DEPS[name].split())
+    if require_core:
+        depends = depends.replace(CORE, f"{CORE} (= {require_core})")
     payload = []
     size = 0
     for path in sorted(stage.rglob("*")):
@@ -72,7 +75,7 @@ def ipk(stage, name, version, arch, out):
     control = f"""Package: {name}
 Version: {version}
 Architecture: {arch}
-Depends: {', '.join(DEPS[name].split())}
+Depends: {depends}
 Section: net
 License: GPL-3.0-only
 Maintainer: ECMPilot contributors
@@ -92,13 +95,16 @@ Description: {DESC[name]}
     (out / f"{name}_{version}_{arch}.ipk").write_bytes(package)
 
 
-def apk(stage, name, version, arch, out, keys):
+def apk(stage, name, version, arch, out, keys, *, require_core=None):
+    depends = DEPS[name]
+    if require_core:
+        depends = depends.replace(CORE, f"{CORE}={require_core}")
     tool = os.environ.get("APK", "apk")
     dest = out / f"{name}-{version}-{arch}.apk"
     cmd = [tool, "mkpkg", "--compat", "3.0.5", "--xattrs=no", "--files", stage,
            "--info", f"name:{name}", "--info", f"version:{version}", "--info", f"arch:{arch}",
            "--info", "license:GPL-3.0-only", "--info", f"description:{DESC[name]}",
-           "--info", f"depends:{DEPS[name]}", "--output", dest]
+           "--info", f"depends:{depends}", "--output", dest]
     for hook, script in SCRIPTS[name].items():
         for action in HOOKS[hook]:
             cmd.extend(["--script", f"{action}:{ROOT / 'packaging' / script}"])

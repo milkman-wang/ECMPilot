@@ -13,12 +13,12 @@ function changeMode(name) {
 }
 function openNext(panel) {
 	const manager = panel.manager
-	if (manager.busy) return widgets.toast('操作进行中，请稍候')
+	if (manager.busy) return widgets.toast(tr('操作进行中，请稍候', 'Operation in progress'))
 	let saved
 	try { saved = JSON.parse(sessionStorage.getItem('ecmp-optimizer.draft.v1')) } catch {}
 	const edited = panel.root.querySelector('dialog[data-editor][open]')
 	const unsaved = (manager.dirty || manager.conflict) && JSON.stringify(manager.draft) !== JSON.stringify(saved?.config)
-	if ((edited || unsaved) && !window.confirm('放弃未保存的输入？')) return
+	if ((edited || unsaved) && !window.confirm(tr('放弃未保存的输入？', 'Discard unsaved input?'))) return
 	panel.stop()
 	changeMode('next')
 }
@@ -45,15 +45,15 @@ if (mode() !== 'classic') return view.extend({
 			changeMode('classic')
 		}
 		const fallback = (text, allow) => host.replaceChildren(h('div', { role: 'status' }, text, ' ',
-			button('经典版', () => { if (!allow || allow()) classic() }, 'cbi-button cbi-button-action')))
+			button(tr('经典版', 'Classic'), () => { if (!allow || allow()) classic() }, 'cbi-button cbi-button-action')))
 		const failed = (err, allow) => {
 			console.error('ECMP', err)
 			this.panel?.close()
-			fallback('新版加载失败', allow)
+			fallback(tr('新版加载失败', 'New UI unavailable'), allow)
 		}
-		fallback('加载中')
+		fallback(tr('加载中', 'Loading'))
 		this.assets.then(ok => {
-			if (!ok || !window.ECMPNext?.mount) return failed(new Error('资源不可用'))
+			if (!ok || !window.ECMPNext?.mount) return failed(new Error(tr('资源不可用', 'Missing assets')))
 			const bridge = { stats, widgets, request, canWrite: () => L.hasViewPermission(), switchUI: classic, failed }
 			this.panel = window.ECMPNext.mount(host, bridge, initial)
 		}).catch(failed)

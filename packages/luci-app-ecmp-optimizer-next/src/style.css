@@ -1450,7 +1450,7 @@
 #ecmp-next[data-layout~='small'] .filters .n-button:not(.ico) {
   --n-padding: 0 7px !important;
 }
-#ecmp-next[data-layout~='small'] .filters .analysis-filters .n-select[aria-label='统计值'] {
+#ecmp-next[data-layout~='small'] .filters .analysis-filters .n-select:is([aria-label='统计值'], [aria-label='Statistic']) {
   flex: 0 0 103px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1461,4 +1461,28 @@
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+#ecmp-next .help-dot {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  vertical-align: middle;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  min-width: 24px;
+  min-height: 24px;
+  margin: -3px 0;
+  padding: 0;
+  cursor: pointer;
+}
+#ecmp-next .help-dot:hover { color: var(--blue); }
+#ecmp-next .help-dot:focus-visible, #ecmp-next [data-guide]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+#ecmp-next[data-layout~='phone'] [data-guide] {
+  min-height: 44px;
+  min-width: 44px;
 }

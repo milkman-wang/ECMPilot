@@ -75,7 +75,7 @@ function replaceOnce(before, after) {
   view = view.replace(before, () => after)
 }
 replaceOnce('class Panel {', entry + '\n\nclass Panel {')
-replaceOnce("select('刷新间隔', intervals,", "button('新版', () => openNext(this), 'ghost'),\n\t\t\tselect('刷新间隔', intervals,")
+replaceOnce("select(tr('刷新间隔', 'Refresh interval'), intervals,", "button(tr('新版', 'New UI'), () => openNext(this), 'ghost'),\n\t\t\tselect(tr('刷新间隔', 'Refresh interval'), intervals,")
 writeFileSync(dir + '/view/ecmp-optimizer.js', view)
 writeFileSync(dir + '/ecmp/next-' + jsId + '.js', bundle)
 writeFileSync(dir + '/ecmp/next-' + cssId + '.css', style.code)

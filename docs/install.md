@@ -65,14 +65,13 @@ On **25.12**, the stock LuCI uploader can transfer an APK but rejects this proje
 
 ## CLI configuration
 
-On a fresh install, replace the logical name if needed. Supply the IPv4 of your own service when prompted. Review the generated configuration before committing. This example uses TCP 443 and observation mode. It never changes a route.
+On a fresh install, replace the logical name if needed. Replace `192.0.2.10` with the IPv4 address of a service you have permission to probe. Review the generated configuration before committing. This example uses TCP 443 and observation mode. It never changes a route.
 
 ```sh
 wan=wan
 dev=$(ubus call "network.interface.$wan" status | jsonfilter -e '@.l3_device')
-echo "Service IPv4"
-read -r address
-test -n "$dev" && test -n "$address" && (
+address=192.0.2.10
+test -n "$dev" && test -n "$address" && test "$address" != 192.0.2.10 && (
   set -e
   uci set ecmp_optimizer.gateway=target
   uci set ecmp_optimizer.gateway.enabled=1
@@ -87,12 +86,22 @@ test -n "$dev" && test -n "$address" && (
 )
 ```
 
+Continue only when the changes match your intent. An empty result calls for an address and interface check.
+
 ```sh
-uci commit ecmp_optimizer
-/etc/init.d/ecmp-optimizer enable
-/etc/init.d/ecmp-optimizer reload
-ubus call ecmp-optimizer status
+uci commit ecmp_optimizer &&
+/etc/init.d/ecmp-optimizer enable &&
+/etc/init.d/ecmp-optimizer reload && (
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    state=$(ubus -S call ecmp-optimizer status 2>/dev/null | jsonfilter -e '@.state' 2>/dev/null)
+    [ "$state" = running ] && break
+    sleep 1
+  done
+  ubus call ecmp-optimizer status
+)
 ```
+
+The object may disappear briefly or report `offline` during reload. If the final state is still not `running`, stay in observation mode and inspect `logread -e ecmp-optimizer`.
 
 To apply selection after reviewing the measurements, set `uci set ecmp_optimizer.gateway.mode=live`, commit and reload. An uncommitted UCI edit blocks panel changes. Reconcile that edit before switching tools.
 
@@ -134,13 +143,22 @@ Early packages can lack install hooks. Check and restore settings as needed. Run
 Wait for the service to stop before withdrawing its table.
 
 ```sh
-/etc/init.d/ecmp-optimizer stop
-/etc/init.d/ecmp-optimizer disable
-if pidof ecmp-optimizer >/dev/null; then exit 1; fi
-if nft list table ip ecmp_optimizer >/dev/null 2>&1; then
-  /etc/init.d/ecmp-optimizer withdraw
-fi
+(
+  set -e
+  /etc/init.d/ecmp-optimizer stop
+  /etc/init.d/ecmp-optimizer disable
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    pidof ecmp-optimizer >/dev/null || break
+    sleep 1
+  done
+  if pidof ecmp-optimizer >/dev/null; then exit 1; fi
+  if nft list table ip ecmp_optimizer >/dev/null 2>&1; then
+    /etc/init.d/ecmp-optimizer withdraw
+  fi
+)
 ```
+
+Allow about 15 seconds. If the block fails or the process is still running, stop here and check the logs.
 
 Stopping alone retains the ordinary-port isolation for matching destinations. Withdrawal removes the plugin table after the core has stopped. To uninstall, remove the panel first, then the core. Skip the panel command on standalone systems.
 

@@ -4,26 +4,27 @@
 'require ecmp.editing as editing';
 'require ecmp.reports as reports';
 
+const { tr } = widgets;
 const { h, button, toggle, tabs, pairs, table, fmt, stamp, title, modal, notice, toast, patch } = widgets;
-const settingsNames = ['基础设置', '探测策略', '端口管理', '资源保护', '数据存储', '维护管理'];
-const modeNames = { live: '启用', observe: '观察', off: '停用', delete: '删除' };
-const commandNames = { recheck: '复测', relearn: '重学', restart: '重启', clear: '清空历史' };
+const settingsNames = [tr('基础设置', 'General'), tr('探测策略', 'Probes'), tr('端口管理', 'Ports'), tr('资源保护', 'Protection'), tr('数据存储', 'Storage'), tr('维护管理', 'Maintenance')];
+const modeNames = { live: tr('启用', 'Enabled'), observe: tr('观察', 'Observe'), off: tr('停用', 'Disabled'), delete: tr('删除', 'Delete') };
+const commandNames = { recheck: tr('复测', 'Retest'), relearn: tr('重学', 'Relearn'), restart: tr('重启', 'Restart'), clear: tr('清空历史', 'Clear history') };
 const draftKey = 'ecmp-optimizer.draft.v1';
-const labels = { main: '全局设置', name: '标识', label: '名称', enabled: '启用', mode: '运行方式', domain: '域名',
-	address: '目标地址', port: '端口', wan: '线路', device: '设备', strategy: '策略', stock: '库存下限',
-	dns: '地址策略', dns_interval: '检查间隔', region: '地区', tags: '标签', note: '备注',
-	exclude_ports: '普通排除', exclude_preferred_ports: '优选排除', add: '新增', delete: '删除' };
-const options = { live: '优选', observe: '观察', pilot: '受控验证', fixed: '固定 IP', notify: '变更提醒',
-	auto: '自动', percentile: '百分位' };
+const labels = { main: tr('全局设置', 'Settings'), name: tr('标识', 'ID'), label: tr('名称', 'Name'), enabled: tr('启用', 'Enabled'), mode: tr('运行方式', 'Mode'), domain: tr('域名', 'Domain'),
+	address: tr('目标地址', 'Endpoint'), port: tr('端口', 'port'), wan: tr('线路', 'WAN'), device: tr('设备', 'Device'), strategy: tr('策略', 'Method'), stock: tr('库存下限', 'Pool floor'),
+	dns: tr('地址策略', 'DNS policy'), dns_interval: tr('检查间隔', 'Interval'), region: tr('地区', 'Region'), tags: tr('标签', 'Tags'), note: tr('备注', 'Notes'),
+	exclude_ports: tr('普通排除', 'Excluded ports'), exclude_preferred_ports: tr('优选排除', 'Excluded ports'), add: tr('新增', 'Add'), delete: tr('删除', 'Delete') };
+const options = { live: tr('优选', 'Live'), observe: tr('观察', 'Observe'), pilot: tr('受控验证', 'Pilot'), fixed: tr('固定 IP', 'Fixed IP'), notify: tr('变更提醒', 'Notify'),
+	auto: tr('自动', 'Auto'), percentile: tr('百分位', 'Top 20%') };
 
 function display(value, name) {
 	if (value == null || value === '') return '—';
-	if (typeof value === 'boolean') return value ? '是' : '否';
+	if (typeof value === 'boolean') return value ? tr('是', 'Yes') : tr('否', 'No');
 	if (Array.isArray(value)) return value.join('、') || '—';
 	if (typeof value === 'object') return pairs(Object.entries(value)
 		.filter(([, v]) => v !== '' && v != null).map(([k, v]) => [labels[k] || k, display(v, k)]));
-	if (name === 'stock' && !value) return '继承';
-	if (name === 'dns' && value === 'auto') return '自动更新';
+	if (name === 'stock' && !value) return tr('继承', 'Inherit');
+	if (name === 'dns' && value === 'auto') return tr('自动更新', 'Auto-update');
 	return ['mode', 'dns', 'strategy'].includes(name) ? options[value] || value : String(value);
 }
 
@@ -33,18 +34,20 @@ function changeRows(changes) {
 		return h('div', 'line stack',
 			h('strong', null, target === 'main' ? labels.main : target, ' · ', labels[field] || field),
 			field === 'add' ? display(after, field) : field === 'delete' ? display(before, field)
-				: pairs([['原值', display(before, field)], ['新值', display(after, field)]]));
+				: pairs([[tr('原值', 'Before'), display(before, field)], [tr('新值', 'After'), display(after, field)]]));
 	}));
 }
 
 function confirm(title, message, submit, act, danger = false) {
 	const dialog = modal(title, message);
 	dialog.dataset.editor = 'confirm';
+	if (title === tr('变更预览', 'Review changes'))
+		dialog.inside.append(widgets.guideButton('manage', tr('帮助', 'Help')));
 	const ok = button(submit, async () => {
 		ok.disabled = true;
 		try { await act(dialog); } finally { ok.disabled = false; }
 	}, danger ? 'danger' : 'primary');
-	dialog.actions.append(button('取消', () => dialog.close()), ok);
+	dialog.actions.append(button(tr('取消', 'Cancel'), () => dialog.close()), ok);
 	return dialog;
 }
 
@@ -101,11 +104,11 @@ class Manager {
 
 	guard(feature = 'manage') {
 		if (this.conflict || this.revision !== this.app.snapshot.revision) {
-			toast('配置已变更，请核对草稿');
+			toast(tr('配置已变更，请核对草稿', 'Configuration changed. Review draft.'));
 			return false;
 		}
 		if (!this.app.can(feature)) {
-			toast('当前仅可查看');
+			toast(tr('当前仅可查看', 'Read only'));
 			return false;
 		}
 		return true;
@@ -116,16 +119,16 @@ class Manager {
 	tools() {
 		const app = this.app;
 		return h('div', 'head', h('div', 'tools', app.chooseLine(),
-			button('地址检查', () => editing.addresses(this), '', 'refresh')),
+			button(tr('地址检查', 'DNS checks'), () => editing.addresses(this), '', 'refresh')),
 		h('div', 'tools', app.exportButton(),
-			button('批量导入', () => editing.importTargets(this), '', '', { disabled: !app.can() }),
-			button('新增', () => this.edit(), 'primary', 'plus', { disabled: !app.can() })));
+			button(tr('批量导入', 'Import'), () => editing.importTargets(this), '', '', { disabled: !app.can() }),
+			button(tr('新增', 'Add'), () => this.edit(), 'primary', 'plus', { disabled: !app.can() })));
 	}
 
 	banner() {
 		if (!this.dirty && !this.conflict) return null;
 		if (this.app.page === 4 && (this.app.settings === 0 || this.app.settings === 2)) return null;
-		return notice(h('div', 'head', '有待应用的更改', this.actions()), 'info');
+		return notice(h('div', 'head', tr('有待应用的更改', 'Pending changes'), this.actions()), 'info');
 	}
 
 	dnsNotice() {
@@ -134,59 +137,59 @@ class Manager {
 		const names = new Set(snapshot.config.targets.filter(t => t.domain && t.dns !== 'fixed' &&
 			['changed', 'multiple', 'failed', 'invalid', 'conflict'].includes(snapshot.dns?.[t.name]?.issue))
 			.map(t => t.name));
-		return names.size ? notice(h('div', 'head', names.size + ' 个目标地址待核对',
-			button('查看', () => editing.addresses(this, names)))) : null;
+		return names.size ? notice(h('div', 'head', names.size + tr(' 个目标地址待核对', ' addresses to review'),
+			widgets.guideButton('dns', tr('排查', 'Diagnose')), button(tr('查看', 'View'), () => editing.addresses(this, names)))) : null;
 	}
 
 	actions() {
 		const writable = this.app.can() && !this.conflict;
 		const view = this.app.view;
 		return h('div', 'tools',
-			button('重置', () => view.handleReset(), '', '', { disabled: !this.dirty && !this.conflict }),
-			button('保存', () => view.handleSave(), '', '', { disabled: !writable }),
-			button('保存应用', () => view.handleSaveApply(), 'primary', '', { disabled: !writable }));
+			button(tr('重置', 'Reset'), () => view.handleReset(), '', '', { disabled: !this.dirty && !this.conflict }),
+			button(tr('保存', 'Save'), () => view.handleSave(), '', '', { disabled: !writable }),
+			button(tr('保存应用', 'Save & apply'), () => view.handleSaveApply(), 'primary', '', { disabled: !writable }));
 	}
 
 	settings() {
 		const app = this.app, s = app.snapshot;
 		const index = app.settings, expert = app.prefs.expert;
 		const main = this.draft.main;
-		const { controls, summary, field, errors } = editing.form();
+		const { controls, summary, field, errors } = editing.form(true);
 		this.formErrors = errors;
 		const locked = { disabled: !app.can() || this.conflict };
 		const policy = s.policy || {};
 		const status = s.status || {};
 		const sections = [
-			[['转发范围', '本机及下游'], ['线路匹配', '实际出口设备'], ['默认端口', 'TCP 443'], ['低收益目标', '持续优选']],
-			policy.probe || [], policy.ports || [], policy.limits || [], policy.storage || [],
-			[['核心版本', s.core || '—'], ['接口版本', fmt(s.api)], ['兼容状态', app.compatible ? '兼容' : '只读'],
-				['安装来源', '本地安装包'], ['外部通知', '未接入']]
+			[[tr('转发范围', 'Scope'), tr('本机及下游', 'Local and forwarded')], [tr('线路匹配', 'WAN match'), tr('实际出口设备', 'Actual egress device')], [tr('默认端口', 'Default port'), 'TCP 443'], [tr('低收益目标', 'Low gains'), tr('持续优选', 'Keep selecting')]],
+			widgets.policy(policy.probe) || [], widgets.policy(policy.ports) || [], widgets.policy(policy.limits) || [], widgets.policy(policy.storage) || [],
+			[[tr('核心版本', 'Core version'), s.core || '—'], [tr('接口版本', 'API version'), fmt(s.api)], [tr('兼容状态', 'Compatibility'), app.compatible ? tr('兼容', 'Compatible') : tr('只读', 'Read only')],
+				[tr('安装来源', 'Source'), tr('本地安装包', 'Local package')], [tr('外部通知', 'Notifications'), tr('未接入', 'Not connected')]]
 		];
 		const body = [];
 		if (index === 0) body.push(h('div', 'formgrid',
-			field('核心服务', 'enabled', +!!main.enabled, [[1, '启用'], [0, '停用']], locked),
-			field('默认库存下限', 'stock', main.stock, [32, 64, 128], locked),
-			field('地址检查间隔（分钟）', 'dns_interval', main.dns_interval, [15, 30, 60], { ...locked, disabled: locked.disabled || !s.features?.dns })));
+			field(tr('核心服务', 'Core service'), 'enabled', +!!main.enabled, [[1, tr('启用', 'Enabled')], [0, tr('停用', 'Disabled')]], locked),
+			field(tr('默认库存下限', 'Default pool floor'), 'stock', main.stock, [32, 64, 128], locked),
+			field(tr('地址检查间隔（分钟）', 'DNS interval (min)'), 'dns_interval', main.dns_interval, [15, 30, 60], { ...locked, disabled: locked.disabled || !s.features?.dns })));
 		if (index === 1) body.push(pairs([
-			['探测速率', fmt(s.probe_rate ?? status.probe_rate, 2, ' 次/秒')],
-			['探测间隔', fmt(status.probe_spacing_ms, 0, ' ms')], ['并发上限', fmt(status.probe_limit)],
-			...(expert ? [['累计探测', fmt(status.probe_starts)], ['并发峰值', fmt(status.peak_inflight)],
-				['RTT 样本上限', fmt(status.rtt_window)]] : [])
+			[tr('探测速率', 'Probe rate'), fmt(s.probe_rate ?? status.probe_rate, 2, tr(' 次/秒', '/s'))],
+			[tr('探测间隔', 'Probe interval'), fmt(status.probe_spacing_ms, 0, ' ms')], [tr('并发上限', 'Concurrency limit'), fmt(status.probe_limit)],
+			...(expert ? [[tr('累计探测', 'Total probes'), fmt(status.probe_starts)], [tr('并发峰值', 'Peak concurrency'), fmt(status.peak_inflight)],
+				[tr('RTT 样本上限', 'RTT window'), fmt(status.rtt_window)]] : [])
 		]));
 		if (index === 2) body.push(h('div', 'formgrid',
-			field('全局优选端口排除', 'exclude_preferred_ports', main.exclude_preferred_ports,
-				'text', { ...locked, placeholder: '单端口或区间，逗号分隔' }, true)));
+			field(tr('全局优选端口排除', 'Excluded preferred ports'), 'exclude_preferred_ports', main.exclude_preferred_ports,
+				'text', { ...locked, placeholder: tr('单端口或区间，逗号分隔', 'Ports or ranges, comma-separated') }, true)));
 		if (index === 3) body.push(pairs([
-			['保护状态', status.guard ? '已暂停' : !status.system ? '—' : status.system.Reduced ? '降速中' : '正常'],
-			['资源压力', widgets.reason(status.guard || status.system?.Pressure)],
-			...(expert ? [['核心 CPU', fmt(status.system?.CPU, 2, '%')], ['辅助 CPU', fmt(status.system?.HelperCPU, 2, '%')],
-				['连接跟踪上限', fmt(status.system?.Limit)]] : [])
+			[tr('保护状态', 'Protection'), status.guard ? tr('已暂停', 'Paused') : !status.system ? '—' : status.system.Reduced ? tr('降速中', 'Throttled') : tr('正常', 'Normal')],
+			[tr('资源压力', 'Pressure'), widgets.reason(status.guard || status.system?.Pressure)],
+			...(expert ? [[tr('核心 CPU', 'Core CPU'), fmt(status.system?.CPU, 2, '%')], [tr('辅助 CPU', 'Helper CPU'), fmt(status.system?.HelperCPU, 2, '%')],
+				[tr('连接跟踪上限', 'Conntrack limit'), fmt(status.system?.Limit)]] : [])
 		]));
 		if (index === 4) body.push(reports.storage(s));
 		if (index === 5) body.push(h('div', 'tools',
-			button('历史配置', () => this.versions(), '', '', { disabled: !app.can() }),
-			button('重启', () => this.command('restart'), '', '', { disabled: !app.can('commands') }),
-			button('清空历史', () => this.command('clear'), 'neg', '', { disabled: !app.can('commands') })));
+			button(tr('历史配置', 'Saved versions'), () => this.versions(), '', '', { disabled: !app.can() }),
+			button(tr('重启', 'Restart'), () => this.command('restart'), '', '', { disabled: !app.can('commands') }),
+			button(tr('清空历史', 'Clear history'), () => this.command('clear'), 'neg', '', { disabled: !app.can('commands') })));
 		if (index === 0 || index === 2) {
 			const actions = this.actions();
 			body.push(actions);
@@ -199,12 +202,12 @@ class Manager {
 			}
 		}
 		return [
-			h('div', 'head', h('h2', null, '全局设置'), toggle(['标准', '专家'], +expert,
+			h('div', 'head', h('h2', null, tr('全局设置', 'Settings')), toggle([tr('标准', 'Standard'), tr('专家', 'Expert')], +expert,
 				i => app.preference('expert', !!i))),
 			tabs(settingsNames, index, i => { app.settings = i; app.draw(); }),
 			h('div', 'grid2', h('section', 'panel pad stack', h('h2', null, settingsNames[index]), summary, body),
-				h('section', 'panel pad', h('h2', null, ['匹配范围', '采样规则', '端口边界', '保护阈值', '保留周期', '版本管理'][index]),
-					sections[index].length ? pairs(sections[index]) : h('div', 'empty', '暂无参数')))
+				h('section', 'panel pad', h('h2', null, [tr('匹配范围', 'Scope'), tr('采样规则', 'Sampling rules'), tr('端口边界', 'Port range'), tr('保护阈值', 'Thresholds'), tr('保留周期', 'Retention'), tr('版本管理', 'Versions')][index]),
+					sections[index].length ? pairs(sections[index]) : h('div', 'empty', tr('暂无参数', 'No parameters'))))
 		];
 	}
 
@@ -217,7 +220,7 @@ class Manager {
 			this.app.settings = path[1] === 'exclude_preferred_ports' ? 2 : 0;
 			this.app.route(4);
 			this.formErrors([[path[1], error.message]]);
-		} else modal('操作失败', notice(error.message, 'err'));
+		} else modal(tr('操作失败', 'Action failed'), notice(error.message, 'err'));
 	}
 
 	save(silent = false) {
@@ -233,18 +236,18 @@ class Manager {
 				sessionStorage.setItem(draftKey, JSON.stringify({ revision: this.revision, config: this.draft }));
 			else sessionStorage.removeItem(draftKey);
 		} catch (_) {
-			toast('草稿仅保留在当前页面');
+			toast(tr('草稿仅保留在当前页面', 'Draft kept in this page only'));
 			this.app.draw();
 			return true;
 		}
 		this.app.draw();
-		if (!silent) toast(this.dirty ? '已保存草稿' : '没有新更改');
+		if (!silent) toast(this.dirty ? tr('已保存草稿', 'Draft saved') : tr('没有新更改', 'No changes'));
 		return true;
 	}
 
 	reset() {
 		if (!this.dirty && !this.conflict) return;
-		confirm('放弃更改', '将清除本页未应用的更改。', '重置', dialog => {
+		confirm(tr('放弃更改', 'Discard changes'), tr('将清除本页未应用的更改。', 'Clear unapplied changes on this page.'), tr('重置', 'Reset'), dialog => {
 			try { sessionStorage.removeItem(draftKey); } catch (_) {}
 			this.load(this.app.snapshot.config);
 			dialog.close();
@@ -254,7 +257,7 @@ class Manager {
 
 	async review() {
 		if (!this.save(true)) return;
-		if (!this.dirty) return toast('没有新更改');
+		if (!this.dirty) return toast(tr('没有新更改', 'No changes'));
 		let preview;
 		const revision = this.revision;
 		const config = clone(this.draft);
@@ -267,25 +270,25 @@ class Manager {
 			return;
 		} finally { this.busy = false; }
 		if (!this.guard() || this.app.stopped) return;
-		if (!preview.token || !preview.config || !Array.isArray(preview.changes)) return toast('预览结果不完整');
-		if (JSON.stringify(config) !== JSON.stringify(this.draft)) return toast('草稿已更新，请重新预览');
-		if (!preview.changes.length) return toast('没有新更改');
+		if (!preview.token || !preview.config || !Array.isArray(preview.changes)) return toast(tr('预览结果不完整', 'Incomplete preview'));
+		if (JSON.stringify(config) !== JSON.stringify(this.draft)) return toast(tr('草稿已更新，请重新预览', 'Draft changed. Review again.'));
+		if (!preview.changes.length) return toast(tr('没有新更改', 'No changes'));
 		const risky = preview.changes.some(x => x.field === 'delete' || x.field === 'enabled' && x.after === false);
 		const stop = preview.changes.some(x => x.target === 'main' && x.field === 'enabled' && !x.after);
-		const body = [notice('共 ' + preview.changes.length + ' 项更改 · 应用后生效', risky ? '' : 'info'),
-			stop && notice('停止核心后仍保留回退规则。停用目标后恢复原 NAT。'),
+		const body = [notice(tr('共 ', 'Total ') + preview.changes.length + tr(' 项更改 · 应用后生效', ' changes · pending'), risky ? '' : 'info'),
+			stop && notice(tr('停止核心后仍保留回退规则。停用目标后恢复原 NAT。', 'Stopping preserves fallback rules. Disable the target to restore normal NAT.')),
 			changeRows(preview.changes)];
-		confirm('变更预览', body, '确认应用', async dialog => {
+		confirm(tr('变更预览', 'Review changes'), body, tr('确认应用', 'Apply'), async dialog => {
 			if (!this.guard() || revision !== this.revision) return;
 			this.busy = true;
 			try {
 				const result = await this.app.call('apply', { revision, config: preview.config, token: preview.token, confirm: true });
-				if (!result.ok) throw new Error('应用未完成');
+				if (!result.ok) throw new Error(tr('应用未完成', 'Apply incomplete'));
 				try { sessionStorage.removeItem(draftKey); } catch (_) {}
 				this.load(preview.config);
 				dialog.close();
 				await this.app.afterWrite();
-				toast('配置已应用');
+				toast(tr('配置已应用', 'Applied'));
 			} catch (e) {
 				dialog.close();
 				this.busy = false;
@@ -301,7 +304,7 @@ class Manager {
 		if (!this.guard()) return;
 		const targets = Array.from(this.app.selection);
 		if (!targets.length) return;
-		const dialog = modal('批量操作 · ' + targets.length + ' 个目标');
+		const dialog = modal(tr('批量操作 · ', 'Bulk · ') + targets.length + tr(' 个目标', ' targets'));
 		dialog.inside.append(h('div', 'grid2', Object.entries(modeNames).map(([key, label]) =>
 			button(label, () => {
 				dialog.close();
@@ -312,14 +315,14 @@ class Manager {
 	state(mode, items) {
 		if (!this.guard()) return;
 		const list = items.map(t => this.lookup(t)).filter(Boolean);
-		if (list.length !== items.length) return toast('部分目标已移出草稿');
+		if (list.length !== items.length) return toast(tr('部分目标已移出草稿', 'Some targets have left the draft'));
 		const explanation = {
-			live: '持续优选，低收益目标保留。', observe: '保留探测和隔离，暂停发放优选端口。',
-			off: '停止探测和隔离，新连接恢复原 NAT。', delete: '移除目标并解除隔离。'
+			live: tr('持续优选，低收益目标保留。', 'Keep selecting even when gains are small.'), observe: tr('保留探测和隔离，暂停发放优选端口。', 'Keep probing and port isolation. Pause selection.'),
+			off: tr('停止探测和隔离，新连接恢复原 NAT。', 'Stop probing and isolation. Restore normal NAT for new connections.'), delete: tr('移除目标并解除隔离。', 'Remove target and stop isolation.')
 		};
-		confirm(modeNames[mode] + '目标', [
-			h('div', 'line', list.map(title).join('、')), notice(explanation[mode] + '已建立连接保持原映射。')
-		], '加入草稿', dialog => {
+		confirm(modeNames[mode] + tr('目标', ' target'), [
+			h('div', 'line', list.map(title).join('、')), notice(explanation[mode] + tr('', ' ') + tr('已建立连接保持原映射。', 'Existing connections keep their mappings.'))
+		], tr('加入草稿', 'Add to draft'), dialog => {
 			if (!this.guard()) return;
 			if (mode === 'delete') this.draft.targets = this.draft.targets.filter(t => !list.includes(t));
 			else for (const t of list) {
@@ -336,11 +339,11 @@ class Manager {
 		if (!this.guard('commands')) return;
 		if (target) {
 			target = this.app.snapshot.config.targets.find(t => t.name === target.name);
-			if (!target?.enabled) return toast('该目标尚未启用');
+			if (!target?.enabled) return toast(tr('该目标尚未启用', 'Target disabled'));
 		}
 		const description = {
-			recheck: '按现有探测预算提交复测。', relearn: '清除该目标的学习结果并重新探索。',
-			clear: '永久删除系统、业务和端口历史。', restart: '重启优选服务，期间暂停优选。'
+			recheck: tr('按现有探测预算提交复测。', 'Retest within the current probe budget.'), relearn: tr('清除该目标的学习结果并重新探索。', 'Clear this target and restart discovery.'),
+			clear: tr('永久删除系统、业务和端口历史。', 'Permanently delete service, traffic and port history.'), restart: tr('重启优选服务，期间暂停优选。', 'Restart the service. Selection pauses temporarily.')
 		};
 		const name = commandNames[action];
 		const data = { action, target: target?.name, confirm: true, revision: this.revision };
@@ -349,32 +352,32 @@ class Manager {
 			this.busy = true;
 			try {
 				const result = await this.app.call('command', data);
-				if (!result.ok) throw new Error('操作未完成');
+				if (!result.ok) throw new Error(tr('操作未完成', 'Action incomplete'));
 				dialog.close();
 				await this.app.afterWrite();
-				toast('已提交' + name);
+				toast(tr('已提交', 'Submitted · ') + name);
 			} catch (e) { this.error(e); }
 			finally { this.busy = false; this.app.draw(); }
 		};
 		const immediate = [target && h('strong', null, title(target)), notice(description[action]),
-			h('small', null, '立即执行，不随草稿撤销。')];
+			h('small', null, tr('立即执行，不随草稿撤销。', 'Immediate action. Resetting the draft cannot undo it.'))];
 		if (action === 'recheck') return confirm(name, immediate, name, run);
-		confirm(name, immediate, '继续', dialog => {
+		confirm(name, immediate, tr('继续', 'Continue'), dialog => {
 			dialog.close();
-			confirm('确认' + name, notice(description[action], 'err'), '确认', run, true);
+			confirm(tr('确认', 'Confirm ') + name, notice(description[action], 'err'), tr('确认', 'Confirm'), run, true);
 		});
 	}
 
 	async versions() {
 		if (!this.guard()) return;
-		const dialog = modal('历史配置', '正在读取');
+		const dialog = modal(tr('历史配置', 'Saved versions'), tr('正在读取', 'Loading'));
 		const restore = async row => {
 			if (!this.guard()) return;
-			if (this.dirty) return toast('请先处理已有草稿');
+			if (this.dirty) return toast(tr('请先处理已有草稿', 'Resolve the draft first'));
 			try {
 				const result = await this.app.call('restore', { id: row.id, revision: this.revision });
 				if (!dialog.open || !this.guard()) return;
-				if (!result.config?.main || !Array.isArray(result.config.targets)) throw new Error('配置版本无效');
+				if (!result.config?.main || !Array.isArray(result.config.targets)) throw new Error(tr('配置版本无效', 'Invalid version'));
 				this.draft = clone(result.config);
 				this.app.selection.clear();
 				dialog.close();
@@ -383,9 +386,9 @@ class Manager {
 		};
 		try {
 			const { rows } = await this.app.call('versions', {});
-			patch(dialog.inside, table(['时间', '目标数', '操作'], rows.slice(0, 10).map(row => [
-				stamp(row.at), fmt(row.count), button('回滚', () => restore(row))
-			]), '暂无历史配置'));
+			patch(dialog.inside, table([tr('时间', 'Time'), tr('目标数', 'Targets'), tr('操作', 'Actions')], rows.slice(0, 10).map(row => [
+				stamp(row.at), fmt(row.count), button(tr('回滚', 'Restore'), () => restore(row))
+			]), tr('暂无历史配置', 'No saved versions')));
 		} catch (e) { patch(dialog.inside, notice(e.message, 'err')); }
 	}
 }

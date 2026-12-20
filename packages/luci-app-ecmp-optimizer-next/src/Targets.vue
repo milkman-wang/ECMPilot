@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from './lang'
 import { h, computed, ref, watch } from 'vue'
 import { NButton, NCheckbox } from 'naive-ui'
 import {
@@ -12,20 +13,20 @@ import { sortKeys, matchingTargets, targetGroups, endpoint } from './targetRows'
 
 const props = defineProps({ manage: Boolean })
 const expanded = ref([])
-const groups = computed(() => (prefs.group ? '按线路' : '平铺'))
+const groups = computed(() => (prefs.group ? tr('按线路', 'By WAN') : tr('平铺', 'Flat')))
 const primary = [0, 1, 2, 6, 7, 9]
 const secondary = computed(() => prefs.cols.filter((i) => !primary.includes(i)))
 const expandable = computed(() => props.manage || secondary.value.length > 0)
 const items = computed(() => matchingTargets(props.manage))
 const selected = computed(() => items.value.filter((t) => s.selected.includes(t.id)))
 const states = computed(() => [
-  '全部状态', '优选', '观察', '停用', '验证',
-  ...(props.manage ? [] : ['学习', '暂停', '离线', '未知']),
+  tr('全部状态', 'All states'), tr('优选', 'Live'), tr('观察', 'Observe'), tr('停用', 'Disabled'), tr('验证', 'Pilot'),
+  ...(props.manage ? [] : [tr('学习', 'Learning'), tr('暂停', 'Paused'), tr('离线', 'Offline'), tr('未知', 'Unknown')]),
 ])
 const sortOptions = computed(() => [
-  { label: '默认排序', value: '' },
+  { label: tr('默认排序', 'Default'), value: '' },
   ...(props.manage
-    ? [['name', '目标'], ['wan', '线路'], ['ip', '目标地址'], ['status', '状态']].map(([value, label]) => ({ label, value }))
+    ? [['name', tr('目标', 'Target')], ['wan', tr('线路', 'WAN')], ['ip', tr('目标地址', 'Endpoint')], ['status', tr('状态', 'State')]].map(([value, label]) => ({ label, value }))
     : prefs.cols.map((i) => ({ label: columns[i], value: sortKeys[i] }))),
 ])
 const data = computed(() =>
@@ -42,8 +43,8 @@ const data = computed(() =>
 watch(() => [s.wan, s.q, s.status], () => { s.selected = [] })
 
 function clearFilters() {
-  s.wan = '全部线路'
-  s.status = '全部状态'
+  s.wan = tr('全部线路', 'All WANs')
+  s.status = tr('全部状态', 'All states')
   s.q = ''
 }
 
@@ -91,7 +92,7 @@ function cell(t, i) {
     case 8:
       return pct(t.hit, 1)
     case 9:
-      return h('button', { type: 'button', class: 'stock-link', 'aria-label': t.name + ' 端口库存', onClick: () => detail(t.id, 2) }, [
+      return h('button', { type: 'button', class: 'stock-link', 'aria-label': t.name + tr(' 端口库存', ' port pool'), onClick: () => detail(t.id, 2) }, [
         h('span', { class: t.active && t.stockN === 0 ? 'bad' : '' }, num(t.stockN)),
         h('span', { class: 'hint' }, ' / ' + num(t.cap)),
       ])
@@ -102,12 +103,12 @@ function cell(t, i) {
 function extra(t) {
   const vals = props.manage
     ? [
-        ['域名', t.domain],
-        ...(isPhone.value ? [['地址', endpoint(t)]] : []),
-        ['地址策略', t.dns],
-        ['库存下限', t.stock || '继承'],
-        ['策略', t.method],
-        ['地区', t.region],
+        [tr('域名', 'Domain'), t.domain],
+        ...(isPhone.value ? [[tr('地址', 'Address'), endpoint(t)]] : []),
+        [tr('地址策略', 'DNS policy'), t.dns],
+        [tr('库存下限', 'Pool floor'), t.stock || tr('继承', 'Inherit')],
+        [tr('策略', 'Method'), t.method],
+        [tr('地区', 'Region'), t.region],
       ]
     : (isPhone.value ? prefs.cols.filter((i) => i > 2) : secondary.value).map((i) => [columns[i], cell(t, i)])
   return h(
@@ -124,9 +125,9 @@ function groupTitle(g) {
     [
       h(hidden ? ChevronRight : ChevronDown, { size: 15 }),
       h('b', g.key),
-      h('small', g.rows.length + ' 个目标'),
+      h('small', g.rows.length + tr(' 个目标', g.rows.length === 1 ? ' target' : ' targets')),
       ...(!props.manage
-        ? [h('span', '业务 ' + gain(g.summary.b)), h('span', '探测 ' + gain(g.summary.p))]
+        ? [h('span', tr('业务 ', 'Traffic ') + gain(g.summary.b)), h('span', tr('探测 ', 'Probe ') + gain(g.summary.p))]
         : []),
     ],
   )
@@ -143,7 +144,7 @@ const dataCols = computed(() => {
       title: sortable
         ? () =>
             h('button', { type: 'button', class: ['sort-btn', s.sortKey === key ? 'blue' : ''],
-              'aria-label': title + '排序' + (s.sortKey === key ? (s.desc ? ' · 降序' : ' · 升序') : ''),
+              'aria-label': title + tr('排序', ' sort') + (s.sortKey === key ? (s.desc ? tr(' · 降序', ' · descending') : tr(' · 升序', ' · ascending')) : ''),
               onClick: () => sort(key) }, [
               title,
               h(s.sortKey !== key ? ArrowUpDown : s.desc ? ArrowDown : ArrowUp, { size: 12 }),
@@ -167,14 +168,14 @@ const dataCols = computed(() => {
           disabled: locked.value || !items.value.length,
           checked: !!items.value.length && selected.value.length === items.value.length,
           indeterminate: selected.value.length > 0 && selected.value.length < items.value.length,
-          'aria-label': '全选',
+          'aria-label': tr('全选', 'Select all'),
           'onUpdate:checked': selectAll,
         }),
       (t) =>
         h(NCheckbox, {
           disabled: locked.value,
           checked: s.selected.includes(t.id),
-          'aria-label': '选择 ' + t.name,
+          'aria-label': tr('选择 ', 'Select ') + t.name,
           'onUpdate:checked': () => !locked.value && toggle(s.selected, t.id),
         }),
       42,
@@ -186,21 +187,21 @@ const dataCols = computed(() => {
       (r) =>
         h(
           'button',
-          { type: 'button', class: 'dots', onClick: () => toggle(expanded.value, r.id), 'aria-label': '展开 ' + r.name, 'aria-expanded': expanded.value.includes(r.id) },
+          { type: 'button', class: 'dots', onClick: () => toggle(expanded.value, r.id), 'aria-label': tr('展开 ', 'Expand ') + r.name, 'aria-expanded': expanded.value.includes(r.id) },
           [h(expanded.value.includes(r.id) ? ChevronDown : ChevronRight, { size: 15 })],
         ),
       36,
     )
   if (mg) {
-    add('name', '目标', (r) => cell(r, 0), undefined, 'left', true)
-    add('wan', '线路', (r) => r.wan, 75, 'left', true)
-    add('ip', '目标地址', endpoint, 173, 'left', true)
+    add('name', tr('目标', 'Target'), (r) => cell(r, 0), undefined, 'left', true)
+    add('wan', tr('线路', 'WAN'), (r) => r.wan, 75, 'left', true)
+    add('ip', tr('目标地址', 'Endpoint'), endpoint, 173, 'left', true)
     if (!narrow) {
-      add('dns', '地址策略', (r) => r.dns, 114)
-      add('method', '筛选策略', (r) => r.method, 98)
-      add('stock', '库存下限', (r) => r.stock || '继承', 88)
+      add('dns', tr('地址策略', 'DNS policy'), (r) => r.dns, 114)
+      add('method', tr('筛选策略', 'Selection'), (r) => r.method, 98)
+      add('stock', tr('库存下限', 'Pool floor'), (r) => r.stock || tr('继承', 'Inherit'), 88)
     }
-    add('status', '状态', (r) => cell(r, 2), 89, 'left', true)
+    add('status', tr('状态', 'State'), (r) => cell(r, 2), 89, 'left', true)
   } else {
     const merge = !wide && !narrow
     const widths = merge
@@ -233,14 +234,14 @@ const dataCols = computed(() => {
   }
   add(
     'more',
-    '操作',
+    tr('操作', 'More'),
     (r) =>
       h('div', { class: 'row tight end' }, [
         mg
           ? h(
               NButton,
               { text: true, type: 'primary', disabled: locked.value, onClick: () => edit(r) },
-              { default: () => '编辑' },
+              { default: () => tr('编辑', 'Edit') },
             )
           : null,
         actions(r),
@@ -251,69 +252,70 @@ const dataCols = computed(() => {
   return cols
 })
 const ExpandedRow = (props) => extra(props.item)
-const groupTab = (v) => (prefs.group = v === '按线路')
+const groupTab = (v) => (prefs.group = v === tr('按线路', 'By WAN'))
 </script>
 <template>
-  <section class="panel targets stack" :class="{ 'mobile-table': isPhone }">
+  <section class="panel stack" :class="{ targets: s.saved.length || s.draft.length, 'mobile-table': isPhone }">
     <div v-if="manage" class="row between wraprow">
       <div class="row">
-        <h2>目标管理</h2>
-        <Pick v-model="s.wan" label="出口线路" :width="110" :options="['全部线路', ...lines]" />
+        <h2>{{ tr('目标管理', 'Targets') }}</h2>
+        <Pick v-model="s.wan" :label="tr('出口线路', 'WAN')" :width="110" :options="[tr('全部线路', 'All WANs'), ...lines]" />
       </div>
       <div class="row wraprow">
-        <n-button v-if="!isPhone" @click="s.modal = '导出数据'">导出</n-button>
-        <n-button @click="s.modal = '地址检查'"
-          ><template #icon><Globe :size="15" /></template>地址检查</n-button
+        <n-button v-if="!isPhone" @click="s.modal = tr('导出数据', 'Export data')">{{ tr('导出', 'Export') }}</n-button>
+        <n-button @click="s.modal = tr('地址检查', 'DNS checks')"
+          ><template #icon><Globe :size="15" /></template>{{ tr('地址检查', 'DNS checks') }}</n-button
         >
-        <n-button :disabled="locked" @click="s.modal = '批量导入'"
-          ><template #icon><ArrowDownToLine :size="15" /></template>批量导入</n-button
+        <n-button :disabled="locked" @click="s.modal = tr('批量导入', 'Import')"
+          ><template #icon><ArrowDownToLine :size="15" /></template>{{ tr('批量导入', 'Import') }}</n-button
         >
         <n-button :disabled="locked" type="primary" @click="edit()"
-          ><template #icon><Plus :size="16" /></template>新增</n-button
+          ><template #icon><Plus :size="16" /></template>{{ tr('新增', 'Add') }}</n-button
         >
       </div>
     </div>
+    <template v-if="s.saved.length || s.draft.length">
     <div class="row between toolbar wraprow">
       <div class="row">
-        <h3>{{ manage ? '目标列表' : '目标状态' }}</h3>
-        <small>{{ items.length }} 个{{ manage ? '' : ' · RTT 单位 ms' }}</small>
+        <h3>{{ manage ? tr('目标列表', 'Target list') : tr('目标状态', 'Targets') }}</h3>
+        <small>{{ items.length }}{{ tr(' 个', '') }}{{ manage ? '' : tr(' · RTT 单位 ms', ' · RTT in ms') }}</small>
       </div>
       <div class="row wraprow controls">
-        <n-input v-model:value="s.q" clearable :input-props="{ 'aria-label': '搜索目标' }" placeholder="目标、IP 或标签" class="query"
+        <n-input v-model:value="s.q" clearable :input-props="{ 'aria-label': tr('搜索目标', 'Search targets') }" :placeholder="tr('目标、IP 或标签', 'Target, IP or tag')" class="query"
           ><template #prefix><Search :size="15" /></template
         ></n-input>
         <Pick
           v-model="s.status"
-          label="状态"
+          :label="tr('状态', 'State')"
           :width="108"
           :options="states"
         />
-        <Seg :model-value="groups" :options="['按线路', '平铺']" @update:model-value="groupTab" />
+        <Seg :model-value="groups" :options="[tr('按线路', 'By WAN'), tr('平铺', 'Flat')]" @update:model-value="groupTab" />
         <IconBtn
           v-if="isPhone && manage"
           :icon="ArrowDownToLine"
-          label="导出"
-          @click="s.modal = '导出数据'"
+          :label="tr('导出', 'Export')"
+          @click="s.modal = tr('导出数据', 'Export data')"
         />
         <Seg
           v-if="isPhone"
-          :model-value="prefs.cards ? '卡片' : '紧凑'"
-          :options="['紧凑', '卡片']"
-          @update:model-value="(v) => (prefs.cards = v === '卡片')"
+          :model-value="prefs.cards ? tr('卡片', 'Cards') : tr('紧凑', 'Compact')"
+          :options="[tr('紧凑', 'Compact'), tr('卡片', 'Cards')]"
+          @update:model-value="(v) => (prefs.cards = v === tr('卡片', 'Cards'))"
         />
         <IconBtn
           v-else
           :icon="AlignJustify"
-          label="紧凑模式"
+          :label="tr('紧凑模式', 'Compact mode')"
           :active="prefs.compact"
           @click="prefs.compact = !prefs.compact"
         />
-        <n-button v-if="!manage && !isPhone" @click="s.modal = '列设置'"
-          ><template #icon><Columns3 :size="15" /></template>列设置</n-button
+        <n-button v-if="!manage && !isPhone" @click="s.modal = tr('列设置', 'Columns')"
+          ><template #icon><Columns3 :size="15" /></template>{{ tr('列设置', 'Columns') }}</n-button
         >
-        <IconBtn v-if="!manage && isPhone" :icon="Columns3" label="列设置" @click="s.modal = '列设置'" />
+        <IconBtn v-if="!manage && isPhone" :icon="Columns3" :label="tr('列设置', 'Columns')" @click="s.modal = tr('列设置', 'Columns')" />
         <Pick
-          v-if="s.width < (manage ? 960 : 1280)" label="排序"
+          v-if="s.width < (manage ? 960 : 1280)" :label="tr('排序', ' sort')"
           :model-value="s.sortKey || ''"
           :options="sortOptions"
           :width="109"
@@ -322,7 +324,7 @@ const groupTab = (v) => (prefs.group = v === '按线路')
         <IconBtn
           v-if="s.width < (manage ? 960 : 1280) && s.sortKey"
           :icon="s.desc ? ArrowDown : ArrowUp"
-          label="切换顺序"
+          :label="tr('切换顺序', 'Reverse order')"
           @click="s.desc = !s.desc"
         />
       </div>
@@ -334,19 +336,19 @@ const groupTab = (v) => (prefs.group = v === '按线路')
         :checked="!!selected.length && selected.length === items.length"
         :indeterminate="selected.length > 0 && selected.length < items.length"
         @update:checked="selectAll"
-        >全选</n-checkbox
+        >{{ tr('全选', 'Select all') }}</n-checkbox
       >
-      <span class="hint">已选 {{ selected.length }} 个</span>
+      <span class="hint">{{ tr('已选', 'Selected') }} {{ selected.length }}{{ tr(' 个', '') }}</span>
       <n-dropdown
         to="#ecmp-next"
         trigger="click"
-        :options="['优选', '观察', '停用', '删除'].map((key) => ({ label: key, key }))"
+        :options="[tr('优选', 'Live'), tr('观察', 'Observe'), tr('停用', 'Disabled'), tr('删除', 'Delete')].map((key) => ({ label: key, key }))"
         @select="bulk"
-        ><n-button :disabled="locked || !selected.length">批量操作</n-button></n-dropdown
+        ><n-button :disabled="locked || !selected.length">{{ tr('批量操作', 'Bulk actions') }}</n-button></n-dropdown
       >
     </div>
-    <n-empty v-if="!data.length" description="没有匹配的目标" class="target-empty">
-      <template #extra><n-button size="small" @click="clearFilters">清除筛选</n-button></template>
+    <n-empty v-if="!data.length" :description="tr('没有匹配的目标', 'No matching targets')" class="target-empty">
+      <template #extra><n-button size="small" @click="clearFilters">{{ tr('清除筛选', 'Clear filters') }}</n-button></template>
     </n-empty>
     <n-data-table
       v-else-if="!isPhone"
@@ -363,9 +365,9 @@ const groupTab = (v) => (prefs.group = v === '按线路')
         <button v-if="r.group" type="button" class="group-line" :aria-expanded="!s.folded.includes(r.group.key)" @click="toggle(s.folded, r.group.key)">
           <component :is="s.folded.includes(r.group.key) ? ChevronRight : ChevronDown" :size="15" />{{
             r.group.key
-          }}<small>{{ r.group.rows.length }} 个</small>
-          <span v-if="!manage">业务 {{ gain(r.group.summary.b) }}</span>
-          <span v-if="!manage">探测 {{ gain(r.group.summary.p) }}</span>
+          }}<small>{{ r.group.rows.length }}{{ tr(' 个', '') }}</small>
+          <span v-if="!manage">{{ tr('业务', 'Traffic') }} {{ gain(r.group.summary.b) }}</span>
+          <span v-if="!manage">{{ tr('探测', 'Probes') }} {{ gain(r.group.summary.p) }}</span>
         </button>
         <div v-else-if="!r.extra" class="mobile-target">
           <div class="row between">
@@ -373,7 +375,7 @@ const groupTab = (v) => (prefs.group = v === '按线路')
               v-if="manage"
               :disabled="locked"
               :checked="s.selected.includes(r.id)"
-              :aria-label="'选择 ' + r.name"
+              :aria-label="tr('选择 ', 'Select ') + r.name"
               @update:checked="!locked && toggle(s.selected, r.id)"
             />
             <button type="button" class="name-link" @click="click(r)">{{ r.name }}</button>
@@ -381,7 +383,7 @@ const groupTab = (v) => (prefs.group = v === '按线路')
             <Flag v-if="manage || prefs.cols.includes(2)" :label="r.status" />
             <div class="row end tight push">
               <button v-if="!prefs.cards && expandable" type="button" class="dots"
-                :aria-label="'展开 ' + r.name" :aria-expanded="expanded.includes(r.id)" @click="toggle(expanded, r.id)">
+                :aria-label="tr('展开 ', 'Expand ') + r.name" :aria-expanded="expanded.includes(r.id)" @click="toggle(expanded, r.id)">
                 <component :is="expanded.includes(r.id) ? ChevronDown : ChevronRight" :size="17" />
               </button>
               <TargetActions :target="r" :manage="manage" />
@@ -389,15 +391,16 @@ const groupTab = (v) => (prefs.group = v === '按线路')
           </div>
           <ExpandedRow v-if="prefs.cards || expanded.includes(r.id)" :item="r" />
           <div v-else-if="!manage" class="row between hint">
-            <span v-if="prefs.cols.includes(6)">业务 <b :class="r.b < 0 ? 'bad' : 'blue'">{{ gain(r.b) }}</b></span>
-            <span v-if="prefs.cols.includes(7)">探测 <b :class="r.p < 0 ? 'bad' : 'teal'">{{ gain(r.p) }}</b></span>
+            <span v-if="prefs.cols.includes(6)">{{ tr('业务', 'Traffic') }} <b :class="r.b < 0 ? 'bad' : 'blue'">{{ gain(r.b) }}</b></span>
+            <span v-if="prefs.cols.includes(7)">{{ tr('探测', 'Probes') }} <b :class="r.p < 0 ? 'bad' : 'teal'">{{ gain(r.p) }}</b></span>
             <button v-if="prefs.cols.includes(9)" type="button" @click="detail(r.id, 2)">
-              库存 {{ num(r.stockN) }}/{{ num(r.cap) }}
+              {{ tr('库存', 'Pool') }}{{ num(r.stockN) }}/{{ num(r.cap) }}
             </button>
           </div>
           <small v-else>{{ endpoint(r) }}</small>
         </div>
       </template>
     </div>
+    </template>
   </section>
 </template>

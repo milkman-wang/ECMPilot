@@ -1,0 +1,19 @@
+# Versions and JSON schemas
+
+[Latest](https://ecmpilot.nxtrace.org/latest/en/reference/versions) and [v1.0](https://ecmpilot.nxtrace.org/v1.0/en/reference/versions) share the handbook for compatible patches. [Next](https://ecmpilot.nxtrace.org/next/en/reference/versions) currently points to the same revision. There is no separate future software release behind that link.
+
+## Published software
+
+v1.0.0 ships core and LuCI `1.0.0-r1` with panel API 1. The original panel uses Chinese labels. The bilingual help update shown in this handbook is packaged separately. Check `compatible` in [the snapshot](cli.md) before editing. A common API number alone cannot override package checks.
+
+## Schema files
+
+These JSON Schema 2020-12 files describe normalized management documents. The site builds their field names and scalar types against the Go definitions. They do not accept raw backups or UCI text.
+
+- [config.schema.json](https://ecmpilot.nxtrace.org/schemas/config.schema.json) — the `config` value with `main` and `targets`. The service object exposes `enabled`, `stock`, `exclude_preferred_ports` and `dns_interval`.
+- [targets.schema.json](https://ecmpilot.nxtrace.org/schemas/targets.schema.json) — the array inside `config.targets`. A target's `stock` of 0 inherits the global floor. Bulk text import in LuCI has a separate format.
+- [versions.schema.json](https://ecmpilot.nxtrace.org/schemas/versions.schema.json) — the `versions` response. Each of up to 10 `rows` has `id`, `at` in Unix seconds and target `count`. Private configuration contents are excluded.
+
+## Validation boundary
+
+The router still verifies address eligibility, range order and capacity, active devices, uniqueness and configuration revision. A normalized draft may differ from input. UCI-only settings, including the resolver, are described in [service](global.md) and [target options](target.md). Keep full revisions and proofs private.

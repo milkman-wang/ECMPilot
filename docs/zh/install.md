@@ -65,14 +65,13 @@ sha256sum ecmpilot.pub
 
 ## 命令行配置
 
-以下命令适用于全新安装。按需修改逻辑接口名，在提示处输入自有服务 IPv4。示例使用 TCP 443 和观察模式，保留原有选路。提交前核对变更。
+以下命令适用于全新安装。按需修改逻辑接口名，将 `192.0.2.10` 替换为获准探测的自有服务 IPv4。示例使用 TCP 443 和观察模式，保留原有选路。提交前核对变更。
 
 ```sh
 wan=wan
 dev=$(ubus call "network.interface.$wan" status | jsonfilter -e '@.l3_device')
-echo "服务 IPv4"
-read -r address
-test -n "$dev" && test -n "$address" && (
+address=192.0.2.10
+test -n "$dev" && test -n "$address" && test "$address" != 192.0.2.10 && (
   set -e
   uci set ecmp_optimizer.gateway=target
   uci set ecmp_optimizer.gateway.enabled=1
@@ -87,12 +86,22 @@ test -n "$dev" && test -n "$address" && (
 )
 ```
 
+确认仅包含预期变更后，再执行下段。没有列出变更时先检查地址和接口。
+
 ```sh
-uci commit ecmp_optimizer
-/etc/init.d/ecmp-optimizer enable
-/etc/init.d/ecmp-optimizer reload
-ubus call ecmp-optimizer status
+uci commit ecmp_optimizer &&
+/etc/init.d/ecmp-optimizer enable &&
+/etc/init.d/ecmp-optimizer reload && (
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    state=$(ubus -S call ecmp-optimizer status 2>/dev/null | jsonfilter -e '@.state' 2>/dev/null)
+    [ "$state" = running ] && break
+    sleep 1
+  done
+  ubus call ecmp-optimizer status
+)
 ```
+
+重载后，接口可能暂时不可用或显示 `offline`。轮询结束后若仍未显示 `running`，先用 `logread -e ecmp-optimizer` 查看日志，保留观察模式。
 
 核对测量后，用 `uci set ecmp_optimizer.gateway.mode=live` 切换为优选，再提交并重载。未提交的 UCI 编辑会阻止面板写入，切换管理方式前先处理草稿。
 
@@ -134,13 +143,22 @@ ECMPilot 使用 `ecmp-optimizer` 和 `luci-app-ecmp-optimizer`。安装核心和
 确认核心已停止，再撤销专表。
 
 ```sh
-/etc/init.d/ecmp-optimizer stop
-/etc/init.d/ecmp-optimizer disable
-if pidof ecmp-optimizer >/dev/null; then exit 1; fi
-if nft list table ip ecmp_optimizer >/dev/null 2>&1; then
-  /etc/init.d/ecmp-optimizer withdraw
-fi
+(
+  set -e
+  /etc/init.d/ecmp-optimizer stop
+  /etc/init.d/ecmp-optimizer disable
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    pidof ecmp-optimizer >/dev/null || break
+    sleep 1
+  done
+  if pidof ecmp-optimizer >/dev/null; then exit 1; fi
+  if nft list table ip ecmp_optimizer >/dev/null 2>&1; then
+    /etc/init.d/ecmp-optimizer withdraw
+  fi
+)
 ```
+
+等待最多约 15 秒。命令失败或进程仍在时，暂停卸载并查日志。
 
 单独停止服务时，匹配目标仍保留普通端口隔离。核心停止后执行 `withdraw` 才撤销专表。卸载时先删面板，再删核心。仅安装核心时跳过面板命令。
 

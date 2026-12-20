@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from './lang'
 import { computed } from 'vue'
 import { MoreHorizontal } from 'lucide-vue-next'
 import { s, locked, command, canCommand, edit, detail, stage } from './store'
@@ -11,31 +12,31 @@ const options = computed(() => {
   const add = (key, disabled = false) => entries.push({ key, label: key, disabled })
   const disabled = locked.value || !draft.value
   if (!props.inDetail) {
-    add('详情', !active.value)
-    add('编辑', disabled)
-    add('复测', !canCommand(props.target.id))
+    add(tr('详情', 'Details'), !active.value)
+    add(tr('编辑', 'Edit'), disabled)
+    add(tr('复测', 'Retest'), !canCommand(props.target.id))
   }
-  add('重学', !canCommand(props.target.id))
-  for (const label of ['优选', '观察', '停用']) {
+  add(tr('重学', 'Relearn'), !canCommand(props.target.id))
+  for (const label of [tr('优选', 'Live'), tr('观察', 'Observe'), tr('停用', 'Disabled')]) {
     if (label !== draft.value?.state) add(label, disabled)
   }
-  if (props.manage) add('删除', disabled)
+  if (props.manage) add(tr('删除', 'Delete'), disabled)
   return entries
 })
 
 function choose(key) {
   if (!options.value.some((item) => item.key === key && !item.disabled)) return
   const id = props.target.id
-  if (key === '详情') detail(id)
-  else if (key === '编辑') edit(draft.value)
-  else if (key === '复测' || key === '重学') command(key, id)
+  if (key === tr('详情', 'Details')) detail(id)
+  else if (key === tr('编辑', 'Edit')) edit(draft.value)
+  else if (key === tr('复测', 'Retest') || key === tr('重学', 'Relearn')) command(key, id)
   else stage(key, [id])
 }
 </script>
 
 <template>
   <n-dropdown to="#ecmp-next" trigger="click" :options="options" @select="choose">
-    <button class="dots" type="button" :aria-label="target.name + ' 操作'" aria-haspopup="menu">
+    <button class="dots" type="button" :aria-label="target.name + tr(' 操作', ' actions')" aria-haspopup="menu">
       <MoreHorizontal :size="18" />
     </button>
   </n-dropdown>

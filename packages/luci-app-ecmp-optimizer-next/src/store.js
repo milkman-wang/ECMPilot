@@ -1,38 +1,39 @@
+import { tr } from './lang'
 import { computed, reactive, watch, markRaw, shallowReactive } from 'vue'
 import { syncConfig, beforeSwitch } from './config'
 export * from './config'
 
 export const clone = (x) => JSON.parse(JSON.stringify(x))
-export const names = ['运行概览', '收益分析', '目标管理', '系统监测', '全局设置']
+export const names = [tr('运行概览', 'Overview'), tr('收益分析', 'Gains'), tr('目标管理', 'Targets'), tr('系统监测', 'Monitor'), tr('全局设置', 'Settings')]
 export const lines = reactive([])
-export const periods = ['1 小时', '6 小时', '24 小时', '7 天', '30 天']
-export const measures = ['均值', '中位数', 'P95'],
-  states = ['优选', '观察', '停用']
-export const dns = ['变更提醒', '自动更新', '固定 IP']
+export const periods = [tr('1 小时', '1 h'), tr('6 小时', '6 h'), tr('24 小时', '24 h'), tr('7 天', '7 d'), tr('30 天', '30 d')]
+export const measures = [tr('均值', 'Mean'), tr('中位数', 'Median'), 'P95'],
+  states = [tr('优选', 'Live'), tr('观察', 'Observe'), tr('停用', 'Disabled')]
+export const dns = [tr('变更提醒', 'Notify'), tr('自动更新', 'Auto-update'), tr('固定 IP', 'Fixed IP')]
 export const columns = [
-  '目标',
-  '线路',
-  '状态',
-  '算法',
-  '随机 RTT',
-  '优选 RTT',
-  '业务收益',
-  '探测收益',
-  '命中率',
-  '库存',
-  '连接',
+  tr('目标', 'Target'),
+  tr('线路', 'WAN'),
+  tr('状态', 'State'),
+  tr('算法', 'Method'),
+  tr('随机 RTT', 'Random RTT'),
+  tr('优选 RTT', 'Live RTT'),
+  tr('业务收益', 'Traffic gain'),
+  tr('探测收益', 'Probe gain'),
+  tr('命中率', 'Hit rate'),
+  tr('库存', 'Pool'),
+  tr('连接', 'Open'),
 ]
 export const chartNames = [
-  '优化收益趋势',
-  '业务连接趋势',
-  '线路收益对比',
-  '延迟变化趋势',
-  '端口库存趋势',
-  '连接质量趋势',
-  '探测开销趋势',
-  '资源占用趋势',
+  tr('优化收益趋势', 'RTT gains'),
+  tr('业务连接趋势', 'Connections'),
+  tr('线路收益对比', 'Gains by WAN'),
+  tr('延迟变化趋势', 'RTT over time'),
+  tr('端口库存趋势', 'Port pool'),
+  tr('连接质量趋势', 'Connection quality'),
+  tr('探测开销趋势', 'Probe traffic'),
+  tr('资源占用趋势', 'Resource usage'),
 ]
-export const settingsNames = ['基础设置', '探测策略', '端口管理', '资源保护', '数据存储', '维护管理']
+export const settingsNames = [tr('基础设置', 'General'), tr('探测策略', 'Probes'), tr('端口管理', 'Ports'), tr('资源保护', 'Protection'), tr('数据存储', 'Storage'), tr('维护管理', 'Maintenance')]
 export const num = (n, d = 0) =>
   n == null ? '—' : n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d })
 export const pct = (x, k = 2) => (x == null ? '—' : num(x, k) + '%')
@@ -56,27 +57,27 @@ export const prefs = reactive({
   cols: keep,
   plots: [0, 1].map(i => Number.isInteger(old.plots?.[i]) && chartNames[old.plots[i]] ? old.plots[i] : i),
   fold: [0, 1].map(i => !!old.collapsed?.[i]),
-  tick: old.tick === 0 ? '暂停' : (intervals.includes(old.tick) ? old.tick : 5) + ' 秒',
-  bw: old.businessEqual ? '目标等权' : '连接加权',
-  pw: old.probeEqual === false ? '连接加权' : '目标等权',
+  tick: old.tick === 0 ? tr('暂停', 'Paused') : (intervals.includes(old.tick) ? old.tick : 5) + tr(' 秒', ' s'),
+  bw: old.businessEqual ? tr('目标等权', 'Equal targets') : tr('连接加权', 'By traffic'),
+  pw: old.probeEqual === false ? tr('连接加权', 'By traffic') : tr('目标等权', 'Equal targets'),
 })
 const quantiles = ['Mean', 'Median', 'P95']
 export const s = reactive({
-  page: 0, sub: 0, wan: '全部线路', period: 2, measure: measures[quantiles.indexOf(old.measure)] || measures[0],
+  page: 0, sub: 0, wan: tr('全部线路', 'All WANs'), period: 2, measure: measures[quantiles.indexOf(old.measure)] || measures[0],
   filter: -1, width: window.innerWidth, saved: [], draft: [], settings: {}, conf: {}, versions: [],
   last: null,
   get stamp() { return data('target').receipt?.end * 1000 || null },
   drawer: false, id: -1, tab: 0, full: false, editor: null,
   fromDetail: false, modal: '', selected: [], cmd: '', cmdId: null, linkTime: null, locked: false,
   chart: null, chartRows: null, toast: '', expert: !!old.expert, sortKey: '', desc: false,
-  folded: [], q: '', status: '全部状态', eventKind: '全部事件', selectedPort: null,
+  folded: [], q: '', status: tr('全部状态', 'All states'), eventKind: tr('全部事件', 'All events'), selectedPort: null,
   writable: false, busy: false, conflict: false, stale: true, failure: '', inputDirty: false,
   snapshot: {}, refreshing: false,
 })
 export const options = computed(() => ({
   measure: quantiles[measures.indexOf(s.measure)] || 'Mean',
-  businessEqual: prefs.bw === '目标等权',
-  probeEqual: prefs.pw === '目标等权',
+  businessEqual: prefs.bw === tr('目标等权', 'Equal targets'),
+  probeEqual: prefs.pw === tr('目标等权', 'Equal targets'),
 }))
 watch([prefs, () => s.expert, () => s.measure], () => {
   try {
@@ -99,11 +100,11 @@ export const locked = computed(() => !can())
 export const slow = computed(() => !!s.snapshot.status?.system?.Reduced)
 export const statusText = computed(() => {
   const { config, status } = s.snapshot
-  if (s.stale) return '数据过期'
-  if (!config?.main?.enabled) return '已停用'
-  if (status?.state !== 'running') return '离线'
-  if (status.guard) return '保护暂停'
-  return slow.value ? '保护降速' : '运行中'
+  if (s.stale) return tr('数据过期', 'Stale')
+  if (!config?.main?.enabled) return tr('已停用', 'Disabled')
+  if (status?.state !== 'running') return tr('离线', 'Offline')
+  if (status.guard) return tr('保护暂停', 'Paused')
+  return slow.value ? tr('保护降速', 'Throttled') : tr('运行中', 'Running')
 })
 
 export function can(feature = 'manage') {
@@ -121,7 +122,7 @@ function updateLines(snapshot) {
     lineMap.set(wan, pairs.some(([id, value]) => value === label && id !== wan) ? label + ' (' + wan + ')' : label)
   const values = [...lineMap.values()]
   if (values.length !== lines.length || values.some((v, i) => lines[i] !== v)) lines.splice(0, lines.length, ...values)
-  if (s.wan !== '全部线路' && !lines.includes(s.wan)) s.wan = '全部线路'
+  if (s.wan !== tr('全部线路', 'All WANs') && !lines.includes(s.wan)) s.wan = tr('全部线路', 'All WANs')
 }
 
 export function say(t) {
@@ -145,7 +146,7 @@ export function go(page, index = 0) {
   s.editor = null
   s.filter = -1
   s.q = ''
-  s.status = '全部状态'
+  s.status = tr('全部状态', 'All states')
   s.selected = []
   s.folded = []
   s.sortKey = ''
@@ -167,9 +168,9 @@ export async function switchUI() {
 }
 
 export async function request(method, args = {}) {
-  if (!active) throw new Error('已离开面板')
+  if (!active) throw new Error(tr('已离开面板', 'Dashboard closed'))
   const reply = await bridge.request(method, args)
-  if (!active) throw new Error('已离开面板')
+  if (!active) throw new Error(tr('已离开面板', 'Dashboard closed'))
   return reply
 }
 function identity(kind, target) {
@@ -188,16 +189,16 @@ export async function readRows(method, args) {
     const rows = []
     let { to, offset = 0 } = args
     while (true) {
-      if (document.hidden || !active) throw new Error('读取已暂停')
+      if (document.hidden || !active) throw new Error(tr('读取已暂停', 'Paused'))
       const page = await request(method, { ...args, to, offset })
-      if (version !== generation || route !== identity(method, args.target)) throw new Error('读取范围已变化')
-      if (!Array.isArray(page.rows)) throw new Error('数据格式不兼容')
+      if (version !== generation || route !== identity(method, args.target)) throw new Error(tr('读取范围已变化', 'Range changed'))
+      if (!Array.isArray(page.rows)) throw new Error(tr('数据格式不兼容', 'Incompatible data'))
       rows.push(...page.rows)
       if (page.next == null && !page.cursor) return rows
       const next = page.cursor || { to, offset: page.next }
       if (!Number.isSafeInteger(next.offset) || next.offset < 0 ||
           (page.cursor && (!Number.isSafeInteger(next.to) || next.to <= args.from || next.to > to)) ||
-          (next.to === to && next.offset <= offset)) throw new Error('分页异常')
+          (next.to === to && next.offset <= offset)) throw new Error(tr('分页异常', 'Invalid pagination'))
       to = next.to
       offset = next.offset
     }
@@ -294,7 +295,7 @@ function display(t, row) {
   const { live, business, probe, today } = row
   return {
     ...t, t: row.t, station: row, history: row.history, live, todayCounters: today, business, probeStats: probe,
-    status: row.state[0], active: row.state[0] === '优选', algo: row.method,
+    status: row.state[0], active: row.state[0] === tr('优选', 'Live'), algo: row.method,
     rtt: row.control, opt: row.optimized, probeR: row.recheck,
     b: business.pct, p: probe.pct, delta: business.delta, pdelta: probe.delta, n: business.n, probe: probe.n,
     controlN: row.controlN, optimizedN: row.optimizedN, recheckN: row.recheckN,
@@ -312,7 +313,7 @@ function stations(period) {
   return list.map((row, i) => display(s.saved[i], row))
 }
 export const all = computed(() => stations(s.period))
-export const scoped = computed(() => all.value.filter(t => s.wan === '全部线路' || t.wan === s.wan))
+export const scoped = computed(() => all.value.filter(t => s.wan === tr('全部线路', 'All WANs') || t.wan === s.wan))
 export const focus = computed(() => all.value.find(t => t.id === s.id))
 export function stat(t, period = s.period) {
   return (period === s.period ? all.value : stations(period)).find(row => row.id === t.id)
@@ -410,7 +411,7 @@ export function start(api, initial) {
   active = true
   s.writable = !!api.canWrite()
   if (initial?.now) receive(initial)
-  else s.failure = '面板接口不可用'
+  else s.failure = tr('面板接口不可用', 'Dashboard unavailable')
   schedule()
   timer = setInterval(clock, 500)
   document.addEventListener('visibilitychange', visibility)

@@ -1,0 +1,2 @@
+probes,accounted,probe_tx_bytes,probe_rx_bytes,system_history_bytes,port_history_bytes,matched_syn,forward_median_us,forward_p95_us,forward_max_us,samples,cpu_mean_pct,cpu_p95_pct,cpu_peak_pct,rss_mean_mib,rss_peak_mib,tracked_mean,tracked_peak,tracked_limit,worker_window_s,worker_intervals,worker_peak_kib,offline_samples,guard_samples,pause_samples
+12473,12473,2134520,1156780,348160,253952,3235,38,77,9662,377,1.797,2.421,3.027,15.27,15.781,7077.21,8716,63488,900.03,225,28836,0,0,0

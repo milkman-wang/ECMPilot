@@ -1,4 +1,5 @@
 <script setup>
+import { tr, chinese } from './lang'
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { darkTheme, zhCN, dateZhCN } from 'naive-ui'
 import {
@@ -75,23 +76,23 @@ const themes = computed(() => {
     Button: { fontWeight: '500' },
   }
 })
-const ticks = ['5 秒', '10 秒', '30 秒', '60 秒', '暂停']
+const ticks = [tr('5 秒', '5 s'), tr('10 秒', '10 s'), tr('30 秒', '30 s'), tr('60 秒', '60 s'), tr('暂停', 'Paused')]
 const alerts = computed(() => {
   const snap = s.snapshot
   const messages = []
-  if (s.failure) messages.push(['error', snap.now ? '刷新失败，保留上次快照' : '面板接口不可用'])
+  if (s.failure) messages.push(['error', snap.now ? tr('刷新失败，保留上次快照', 'Refresh failed. Showing the last snapshot.') : tr('面板接口不可用', 'Dashboard unavailable'), 'logs'])
   if (!snap.now) return messages
   if (snap.config_error) messages.push(['error', snap.config_error])
-  if (s.stale) messages.push(['warning', '状态已过期，暂停写入'])
+  if (s.stale) messages.push(['warning', tr('状态已过期，暂停写入', 'Stale snapshot. Changes paused.'), 'logs'])
   if (snap.api !== 1 || !snap.compatible || !snap.features?.manage)
-    messages.push(['info', '核心 ' + (snap.core || '—') + ' · 当前版本仅支持读取'])
-  else if (!s.writable) messages.push(['info', '当前账号仅可查看'])
-  if (snap.pending) messages.push(['warning', '其他配置待提交，暂停写入'])
-  if (s.conflict) messages.push(['warning', '配置已更新，草稿待核对'])
+    messages.push(['info', tr('核心 ', 'Core ') + (snap.core || '—') + tr(' · 当前版本仅支持读取', ' · Read only for this version')])
+  else if (!s.writable) messages.push(['info', tr('当前账号仅可查看', 'View-only account')])
+  if (snap.pending) messages.push(['warning', tr('其他配置待提交，暂停写入', 'Pending changes. Editing paused.')])
+  if (s.conflict) messages.push(['warning', tr('配置已更新，草稿待核对', 'Configuration changed. Review the draft.'), 'manage'])
   const status = snap.status
-  if (status?.guard) messages.push(['warning', '资源保护已暂停发放 · ' + widgets.reason(status.guard)])
+  if (status?.guard) messages.push(['warning', tr('资源保护已暂停发放 · ', 'Assignments paused · ') + widgets.reason(status.guard), 'monitoring'])
   else if (status?.system?.Reduced)
-    messages.push(['warning', '资源保护已降速 · 并发上限 ' + num(status.probe_limit)])
+    messages.push(['warning', tr('资源保护已降速 · 并发上限 ', 'Reduced rate · Concurrency limit ') + num(status.probe_limit), 'monitoring'])
   return messages
 })
 const addresses = computed(() => {
@@ -108,22 +109,22 @@ const reading = computed(() => historySource.value.loading && !historySource.val
 const cards = computed(() => {
   const a = overview.value
   const sub = (d, n) => {
-    if (d == null) return reading.value ? '正在读取' : '暂无对照'
-    return diff(d) + ' · ' + (n === 1 ? '仅 1 次' : num(n) + ' 次')
+    if (d == null) return reading.value ? tr('正在读取', 'Loading') : tr('暂无对照', 'No control data')
+    return diff(d) + ' · ' + (n === 1 ? tr('仅 1 次', '1 sample only') : num(n) + tr(' 次', ' samples'))
   }
   const [flow, unit] = widgets.size(a.todayFlow).split(' ')
   const today = s.snapshot.today_partial
-    ? '截至 ' + widgets.stamp(s.snapshot.today_through, true).slice(0, 5)
-    : '正式业务连接'
+    ? tr('截至 ', 'Through ') + widgets.stamp(s.snapshot.today_through, true).slice(0, 5)
+    : tr('正式业务连接', 'Live connections')
   return [
-    ['优选目标', num(a.active), '/ ' + num(a.l), '覆盖 ' + a.wanCount + ' 条线路'],
-    ['业务收益', gain(a.b), '', sub(a.delta, a.n), a.n === 1],
-    ['探测收益', gain(a.p), '', sub(a.pdelta, a.probe), a.probe === 1],
-    ['优选命中率', pct(a.hit), '', '回退 ' + num(a.fallback) + ' 次'],
-    ['当前连接', num(a.conn), '', '近 1 分钟新增 ' + num(a.new60s)],
-    ['可用库存', num(a.available), '/ ' + num(a.cap), '空库 ' + a.emptyStations + ' 站', a.emptyStations > 0],
-    ['今日优选', num(a.today), '', today],
-    ['探测流量', flow, unit, '今日计量覆盖 ' + pct(a.todayCoverage, 1)],
+    [tr('优选目标', 'Live targets'), num(a.active), '/ ' + num(a.l), tr('覆盖 ', 'WANs · ') + a.wanCount + tr(' 条线路', '')],
+    [tr('业务收益', 'Traffic gain'), gain(a.b), '', sub(a.delta, a.n), a.n === 1],
+    [tr('探测收益', 'Probe gain'), gain(a.p), '', sub(a.pdelta, a.probe), a.probe === 1],
+    [tr('优选命中率', 'Hit rate'), pct(a.hit), '', tr('回退 ', 'Fallbacks · ') + num(a.fallback) + tr(' 次', '')],
+    [tr('当前连接', 'Connections'), num(a.conn), '', tr('近 1 分钟新增 ', 'New in 1 min · ') + num(a.new60s)],
+    [tr('可用库存', 'Available ports'), num(a.available), '/ ' + num(a.cap), tr('空库 ', 'Empty · ') + a.emptyStations + tr(' 站', ' targets'), a.emptyStations > 0],
+    [tr('今日优选', 'Issued today'), num(a.today), '', today],
+    [tr('探测流量', 'Probe traffic'), flow, unit, tr('今日计量覆盖 ', 'Metered today · ') + pct(a.todayCoverage, 1)],
   ]
 })
 const order = computed(() => (s.width < 975 ? [1, 2, 0, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7]))
@@ -141,7 +142,7 @@ function onCard(i) {
     s.folded = []
     prefs.group = false
     nextTick(() => panel.value?.querySelector('.targets')?.scrollIntoView({ block: 'start' }))
-  } else if (i === 3) s.modal = '统计口径'
+  } else if (i === 3) s.modal = tr('统计口径', 'Metrics')
   else go(i === 0 ? 2 : i === 7 ? 3 : 1, i === 6 ? 4 : i === 7 ? 1 : 0)
 }
 
@@ -151,7 +152,7 @@ function applyTheme() {
   if (host) host.dataset.mode = prefs.dark ? 'dark' : 'light'
 }
 function keyboard(e) {
-  if (e.key !== 'Escape' || !s.locked || s.modal) return
+  if (e.key !== 'Escape' || !s.locked || s.modal || document.getElementById('ecmp-quick-help')) return
   e.stopPropagation()
   unlock()
 }
@@ -187,8 +188,8 @@ onBeforeUnmount(() => {
 <template>
   <n-config-provider
     :theme="prefs.dark ? darkTheme : null"
-    :locale="zhCN"
-    :date-locale="dateZhCN"
+    :locale="chinese ? zhCN : undefined"
+    :date-locale="chinese ? dateZhCN : undefined"
     :theme-overrides="themes"
     preflight-style-disabled
   >
@@ -199,16 +200,17 @@ onBeforeUnmount(() => {
           <h1>ECMPilot</h1>
         </div>
         <div class="row tools">
-          <IconBtn :icon="prefs.dark ? Sun : Moon" label="切换主题" @click="prefs.dark = !prefs.dark" />
+          <HelpButton :topic="widgets.pageGuide(s.page, s.sub)" :text="tr('帮助', 'Help')" />
+          <IconBtn :icon="prefs.dark ? Sun : Moon" :label="tr('切换主题', 'Theme')" @click="prefs.dark = !prefs.dark" />
           <button class="link-classic" type="button" :disabled="s.busy" @click="switchUI">
-            <PanelsTopLeft :size="16" />经典版
+            <PanelsTopLeft :size="16" />{{ tr('经典版', 'Classic') }}
           </button>
         </div>
       </div>
     </div>
     <div class="topnav">
       <div class="wrap row between">
-        <nav aria-label="端口优选">
+        <nav :aria-label="tr('端口优选', 'Port selection')">
           <button
             v-for="(n, i) in names" :key="n" type="button"
             :disabled="!s.snapshot.now || s.busy"
@@ -217,13 +219,13 @@ onBeforeUnmount(() => {
             :aria-current="s.page === i ? 'page' : undefined"
             @click="go(i)"
           >
-            <component :is="navIcons[i]" :size="17" />{{ isPhone ? n.slice(2) : n }}
+            <component :is="navIcons[i]" :size="17" />{{ isPhone ? (chinese ? n.slice(2) : ['Home', 'Gains', 'Targets', 'System', 'Setup'][i]) : n }}
           </button>
         </nav>
         <div v-if="!isPhone" class="row clock">
-          <span class="last">更新于 {{ time(s.last) }}</span>
-          <Pick v-model="prefs.tick" label="刷新间隔" :options="ticks" :width="82" />
-          <IconBtn :icon="RefreshCw" label="刷新" :disabled="s.refreshing || s.busy" @click="tick(true)" />
+          <span class="last">{{ tr('更新于', 'Updated') }} {{ time(s.last) }}</span>
+          <Pick v-model="prefs.tick" :label="tr('刷新间隔', 'Refresh interval')" :options="ticks" :width="82" />
+          <IconBtn :icon="RefreshCw" :label="tr('刷新', 'Refresh')" :disabled="s.refreshing || s.busy" @click="tick(true)" />
         </div>
       </div>
     </div>
@@ -232,40 +234,50 @@ onBeforeUnmount(() => {
         <Flag :label="statusText" />
         <span class="last">{{ time(s.last) }}</span>
         <div class="row tight">
-          <Pick v-model="prefs.tick" label="刷新间隔" :options="ticks" :width="85" />
-          <IconBtn :icon="RefreshCw" label="刷新" :disabled="s.refreshing || s.busy" @click="tick(true)" />
+          <Pick v-model="prefs.tick" :label="tr('刷新间隔', 'Refresh interval')" :options="ticks" :width="85" />
+          <IconBtn :icon="RefreshCw" :label="tr('刷新', 'Refresh')" :disabled="s.refreshing || s.busy" @click="tick(true)" />
         </div>
       </div>
-      <n-alert v-for="[type, note] in alerts" :key="note" :type="type">{{ note }}</n-alert>
-      <n-alert v-if="addresses" type="warning">
-        <div class="row between">
-          <span>{{ addresses }} 个目标地址待核对</span>
-          <button type="button" class="mini-link" @click="s.modal = '待核对地址'">查看</button>
+      <n-alert v-for="[type, note, topic] in alerts" :key="note" :type="type">
+        <div class="row between wraprow">
+          {{ note }} <HelpButton :topic="topic || 'install'" :text="tr('排查', 'Diagnose')" />
         </div>
       </n-alert>
-      <n-empty v-if="!s.snapshot.now" :description="s.failure ? '暂无快照' : '正在读取'" />
-      <n-empty v-else-if="s.snapshot.config_error && [2, 4].includes(s.page)" description="配置暂不可用" />
+      <n-alert v-if="addresses" type="warning">
+        <div class="row between">
+          <span>{{ addresses }} {{ tr('个目标地址待核对', 'addresses to review') }}</span>
+          <HelpButton topic="dns" :text="tr('排查', 'Diagnose')" />
+          <button type="button" class="mini-link" @click="s.modal = tr('待核对地址', 'Review addresses')">{{ tr('查看', 'View') }}</button>
+        </div>
+      </n-alert>
+      <section v-if="[0, 2].includes(s.page) && s.snapshot.now && !s.snapshot.config_error && !s.saved.length && !s.draft.length"
+        class="row between panel">
+        <b>{{ tr('尚未添加目标', 'No targets yet') }}</b>
+        <HelpButton topic="first" :text="tr('首次配置', 'First target')" />
+      </section>
+      <n-empty v-if="!s.snapshot.now" :description="s.failure ? tr('暂无快照', 'No snapshot') : tr('正在读取', 'Loading')" />
+      <n-empty v-else-if="s.snapshot.config_error && [2, 4].includes(s.page)" :description="tr('配置暂不可用', 'Configuration unavailable')" />
       <template v-else-if="s.page === 0">
         <div class="row between filters">
           <div class="row">
             <Flag v-if="!isPhone" :label="statusText" />
-            <Pick v-model="s.wan" :options="['全部线路', ...lines]" :width="110" label="出口线路" />
-            <Pick v-model="s.measure" :options="measures" :width="91" label="统计值" />
-            <IconBtn :icon="Info" label="统计口径" @click="s.modal = '统计口径'" />
+            <Pick v-model="s.wan" :options="[tr('全部线路', 'All WANs'), ...lines]" :width="110" :label="tr('出口线路', 'WAN')" />
+            <Pick v-model="s.measure" :options="measures" :width="91" :label="tr('统计值', 'Statistic')" />
+            <IconBtn :icon="Info" :label="tr('统计口径', 'Metrics')" @click="s.modal = tr('统计口径', 'Metrics')" />
             <HistoryNote v-if="!isPhone" />
           </div>
           <div class="row">
-            <Seg v-model="s.period" :options="periods.slice(0, 4)" :index="true" label="统计时段" />
-            <n-button @click="s.modal = '导出数据'"><template #icon><Download :size="16" /></template>导出</n-button>
+            <Seg v-model="s.period" :options="periods.slice(0, 4)" :index="true" :label="tr('统计时段', 'Time range')" />
+            <n-button @click="s.modal = tr('导出数据', 'Export data')"><template #icon><Download :size="16" /></template>{{ tr('导出', 'Export') }}</n-button>
           </div>
           <HistoryNote v-if="isPhone" />
         </div>
-        <n-alert v-if="historySource.error" type="error">历史读取失败 · {{ historySource.error }}</n-alert>
+        <n-alert v-if="historySource.error" type="error">{{ tr('历史读取失败 ·', 'History unavailable ·') }} {{ historySource.error }}</n-alert>
         <n-grid class="metrics" :cols="s.width >= 975 ? 4 : 2" :x-gap="isPhone ? 9 : 14" :y-gap="isPhone ? 9 : 14">
           <n-gi v-for="i in order" :key="i">
             <button type="button" class="metric" :class="'m' + i" @click="onCard(i)">
               <span class="m-label"><component :is="buttons[i]" :size="16" />{{ cards[i][0] }}</span>
-              <b v-if="reading && i >= 1 && i <= 3" class="skeleton" aria-label="正在读取"></b>
+              <b v-if="reading && i >= 1 && i <= 3" class="skeleton" :aria-label="tr('正在读取', 'Loading')"></b>
               <b v-else :class="{ bad: String(cards[i][1]).startsWith('-') }">
                 {{ cards[i][1] }}<small v-if="cards[i][2]">{{ cards[i][2] }}</small>
               </b>
@@ -293,19 +305,19 @@ onBeforeUnmount(() => {
           <Trend v-for="(idx, i) in prefs.plots" :key="i" :slot-id="i" :idx="idx" :rows="scoped"
             :shared="idx === 7 ? null : timeline" />
         </div>
-        <Targets />
+        <Targets v-if="s.saved.length" />
       </template>
       <Reports v-else-if="s.page === 1 || s.page === 3" :key="s.page" />
       <Targets v-else-if="s.page === 2" manage />
       <Settings v-else-if="s.page === 4" />
       <div v-if="changes.length || s.conflict" class="pending row between">
-        <button type="button" class="mini-link" :disabled="s.busy" @click="s.modal = '草稿详情'">
-          {{ changes.length ? changes.length + ' 项待应用' : '草稿详情' }}
+        <button type="button" class="mini-link" :disabled="s.busy" @click="s.modal = tr('草稿详情', 'Draft')">
+          {{ changes.length ? changes.length + tr(' 项待应用', ' pending') : tr('草稿详情', 'Draft') }}
         </button>
         <div class="row">
-          <n-button :disabled="s.busy" @click="resetDraft()">重置</n-button>
-          <n-button :disabled="locked" @click="saveDraft()">保存</n-button>
-          <n-button :disabled="locked" type="primary" @click="review()">保存应用</n-button>
+          <n-button :disabled="s.busy" @click="resetDraft()">{{ tr('重置', 'Reset') }}</n-button>
+          <n-button :disabled="locked" @click="saveDraft()">{{ tr('保存', 'Save') }}</n-button>
+          <n-button :disabled="locked" type="primary" @click="review()">{{ tr('保存应用', 'Save & apply') }}</n-button>
         </div>
       </div>
     </main>

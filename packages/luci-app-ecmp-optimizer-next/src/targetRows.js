@@ -1,3 +1,4 @@
+import { tr } from './lang'
 import { s, scoped, prefs, byLine } from './store'
 
 export const sortKeys = ['name', 'wan', 'status', 'algo', 'rtt', 'opt', 'b', 'p', 'hit', 'stockN', 'conn']
@@ -7,12 +8,12 @@ export const sortKeys = ['name', 'wan', 'status', 'algo', 'rtt', 'opt', 'b', 'p'
 export function matchingTargets(manage) {
   const rows = manage
     ? s.draft
-        .filter((t) => s.wan === '全部线路' || t.wan === s.wan)
+        .filter((t) => s.wan === tr('全部线路', 'All WANs') || t.wan === s.wan)
         .map((t) => ({ ...t, status: t.state }))
     : scoped.value
   const q = s.q.trim().toLowerCase()
   const matches = rows.filter((t) => {
-    if (s.status !== '全部状态' && s.status !== t.status) return false
+    if (s.status !== tr('全部状态', 'All states') && s.status !== t.status) return false
     return !q || [t.name, t.domain, t.ip, t.port, t.region, t.tag, t.note, t.wan, t.raw?.name]
       .join(' ').toLowerCase().includes(q)
   })
@@ -36,4 +37,4 @@ export function targetGroups(rows, manage) {
   return [...groups.values()]
 }
 
-export const endpoint = (t) => (t.ip || '待解析') + ':' + t.port
+export const endpoint = (t) => (t.ip || tr('待解析', 'Unresolved')) + ':' + t.port

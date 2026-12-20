@@ -1,3 +1,4 @@
+import { tr } from './lang'
 // Export the same matched rows and weighting rules as the on-screen totals.
 export function exportRows(rows, query, options, snapshot, stats, weights) {
   const { fields, redact, byTarget, byTime, costs } = options
@@ -28,20 +29,20 @@ export function exportRows(rows, query, options, snapshot, stats, weights) {
       探测次数: total.attempts,
       '覆盖率(%)': total.coverage,
     })
-    if (fields.includes('收益')) Object.assign(row, {
+    if (fields.includes(tr('收益', 'Gain'))) Object.assign(row, {
       '业务收益(%)': total.business.pct,
       '业务收益(ms)': total.business.delta,
       '探测收益(%)': total.probe.pct,
       '探测收益(ms)': total.probe.delta,
     })
-    if (fields.includes('样本')) Object.assign(row, {
+    if (fields.includes(tr('样本', 'Samples'))) Object.assign(row, {
       业务样本: total.business.n,
       独立复测: total.probe.n,
       随机对照: total.controlN,
       业务覆盖: total.business.coverage,
       探测覆盖: total.probe.coverage,
     })
-    if (fields.includes('发放')) Object.assign(row, {
+    if (fields.includes(tr('发放', 'Assignments'))) Object.assign(row, {
       正式发放: total.issued,
       缺货回退: total.empty,
       未激活回退: total.inactive,

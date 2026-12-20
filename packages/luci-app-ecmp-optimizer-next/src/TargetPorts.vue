@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from './lang'
 import { computed, ref, nextTick, watch } from 'vue'
 import { Search } from 'lucide-vue-next'
 import { s, data, num, pct, periods, stats, widgets } from './store'
@@ -6,14 +7,14 @@ import { endpoint } from './targetRows'
 import Trend from './Trend.vue'
 
 const props = defineProps({ target: Object, side: Boolean })
-const states = { available: '可用', spare: '备用', cooling: '冷却', waiting: '待复测', busy: '使用中' }
-const events = { explore: '探索', recheck: '独立复测', issued: '发放', optimized: '业务使用' }
+const states = { available: tr('可用', 'Ready'), spare: tr('备用', 'Spare'), cooling: tr('冷却', 'Cooling'), waiting: tr('待复测', 'Pending'), busy: tr('使用中', 'Busy') }
+const events = { explore: tr('探索', 'Discovery'), recheck: tr('独立复测', 'Retests'), issued: tr('发放', 'Assignments'), optimized: tr('业务使用', 'Traffic') }
 const orders = [
-  { label: 'RTT 升序', value: 'rtt' },
-  { label: 'RTT 降序', value: 'high' },
-  { label: '源端口', value: 'port' },
-  { label: '最近验证', value: 'verified' },
-  { label: '最近使用', value: 'used' },
+  { label: tr('RTT 升序', 'RTT ↑'), value: 'rtt' },
+  { label: tr('RTT 降序', 'RTT ↓'), value: 'high' },
+  { label: tr('源端口', 'Source port'), value: 'port' },
+  { label: tr('最近验证', 'Last verified'), value: 'verified' },
+  { label: tr('最近使用', 'Last used'), value: 'used' },
 ]
 const query = ref('')
 const filter = ref('')
@@ -102,10 +103,10 @@ const history = computed(() => {
 const points = computed(() => [...(history.value?.rows || [])].sort((a, b) => b.at - a.at))
 const valid = (row) => row.ok !== false && !row.retransmit && row.rtt > 0
 function outcome(row) {
-  if (row.retransmit) return '重传'
-  if (row.ok === false) return '失败'
-  if (row.kind === 'recheck' && row.checked) return row.kept ? '通过' : '淘汰'
-  return row.ok === true ? '成功' : '—'
+  if (row.retransmit) return tr('重传', 'Retransmit')
+  if (row.ok === false) return tr('失败', 'Failed')
+  if (row.kind === 'recheck' && row.checked) return row.kept ? tr('通过', 'Passed') : tr('淘汰', 'Rejected')
+  return row.ok === true ? tr('成功', 'OK') : '—'
 }
 const detail = computed(() => points.value.filter((r) => r.kind !== 'summary').map((r) => [
   widgets.stamp(r.at), events[r.kind] || r.kind, valid(r) ? num(r.rtt, 2) : '—', outcome(r),
@@ -117,31 +118,31 @@ const daily = computed(() => points.value.filter((r) => r.kind === 'summary').ma
 function age(at) {
   if (!at || !s.snapshot.now) return '—'
   const seconds = Math.max(0, s.snapshot.now - at)
-  if (seconds < 60) return seconds + ' 秒前'
-  if (seconds < 3600) return Math.floor(seconds / 60) + ' 分钟前'
-  return num(seconds / 3600, 1) + ' 小时前'
+  if (seconds < 60) return seconds + tr(' 秒前', ' s ago')
+  if (seconds < 3600) return Math.floor(seconds / 60) + tr(' 分钟前', ' min ago')
+  return num(seconds / 3600, 1) + tr(' 小时前', ' h ago')
 }
 </script>
 
 <template>
-  <n-alert v-if="!identity" type="warning">当前出口不可用</n-alert>
+  <n-alert v-if="!identity" type="warning">{{ tr('当前出口不可用', 'WAN unavailable') }}</n-alert>
   <div v-else class="port-area" :class="{ split: side && extended }">
     <section v-show="!focusPort" class="panel stack">
       <div class="row between">
-        <h3>端口库存</h3>
-        <small v-if="source?.loaded">{{ rows.length }} 个</small>
+        <h3>{{ tr('端口库存', 'Port pool') }}</h3>
+        <small v-if="source?.loaded">{{ rows.length }} {{ tr('个', 'ports') }}</small>
       </div>
-      <n-alert v-if="reselect && extended" type="warning">出口已变更，请重新选择端口</n-alert>
+      <n-alert v-if="reselect && extended" type="warning">{{ tr('出口已变更，请重新选择端口', 'WAN changed. Select a port again.') }}</n-alert>
       <n-alert v-if="source?.error" type="error">{{ source.error }}</n-alert>
-      <small v-if="!extended">当前版本仅显示可发端口</small>
+      <small v-if="!extended">{{ tr('当前版本仅显示可发端口', 'Only ready ports are shown on this version') }}</small>
       <div class="row wraprow port-controls">
-        <n-input v-model:value="query" class="portquery" clearable placeholder="源端口"
-          :input-props="{ 'aria-label': '查找源端口', inputmode: 'numeric' }">
+        <n-input v-model:value="query" class="portquery" clearable :placeholder="tr('源端口', 'Source port')"
+          :input-props="{ 'aria-label': tr('查找源端口', 'Find source port'), inputmode: 'numeric' }">
           <template #prefix><Search :size="14" /></template>
         </n-input>
-        <Pick v-if="extended" v-model="filter" label="端口状态" :width="109"
-          :options="[{ value: '', label: '全部状态' }, ...counts.map((v) => ({ value: v.key, label: v.label }))]" />
-        <Pick v-model="sort" :options="orders" label="端口排序" :width="111" />
+        <Pick v-if="extended" v-model="filter" :label="tr('端口状态', 'Port state')" :width="109"
+          :options="[{ value: '', label: tr('全部状态', 'All states') }, ...counts.map((v) => ({ value: v.key, label: v.label }))]" />
+        <Pick v-model="sort" :options="orders" :label="tr('端口排序', 'Sort ports')" :width="111" />
       </div>
       <div v-if="extended && source?.loaded" class="port-filters">
         <button v-for="entry in counts" :key="entry.key" type="button" :aria-pressed="filter === entry.key"
@@ -151,7 +152,7 @@ function age(at) {
       </div>
       <div class="port-list" ref="pool">
         <div class="port-row head">
-          <span>源端口</span><span>状态</span><span>RTT · ms</span><span>复测</span>
+          <span>{{ tr('源端口', 'Source port') }}</span><span>{{ tr('状态', 'State') }}</span><span>RTT · ms</span><span>{{ tr('复测', 'Checks') }}</span>
         </div>
         <button
           v-for="p in rows"
@@ -161,16 +162,16 @@ function age(at) {
           :disabled="!extended"
           :aria-pressed="chosen?.n === p.port"
           :class="{ chosen: chosen?.n === p.port }"
-          :title="p.verified ? '最近验证 ' + widgets.stamp(p.verified) : undefined"
+          :title="p.verified ? tr('最近验证 ', 'Last verified ') + widgets.stamp(p.verified) : undefined"
           @click="pick(p.port)"
         >
           <b :class="{ blue: extended }">{{ p.port }}</b>
-          <Flag :label="states[p.state] || '未知'" />
+          <Flag :label="states[p.state] || tr('未知', 'Unknown')" />
           <span>{{ p.rtt > 0 ? num(p.rtt, 2) : '—' }}</span>
-          <span>{{ p.checked == null ? '—' : num(p.checked) + ' 次' }}</span>
+          <span>{{ p.checked == null ? '—' : num(p.checked) + tr(' 次', '') }}</span>
         </button>
         <n-empty v-if="!rows.length && !source?.error"
-          :description="source?.loading ? '正在读取' : inventory.length ? '暂无匹配端口' : '暂无端口'" />
+          :description="source?.loading ? tr('正在读取', 'Loading') : inventory.length ? tr('暂无匹配端口', 'No matching ports') : tr('暂无端口', 'No ports')" />
       </div>
     </section>
     <div v-if="chosen && !s.editor" class="stack">
@@ -178,31 +179,31 @@ function age(at) {
       <section class="panel stack">
         <div class="row between wraprow">
           <h3>{{ target.wan }}<span v-if="side"> · {{ chosen.n }}</span></h3>
-          <Seg v-model="days" :options="periods.slice(2)" :index="true" label="端口时段" />
+          <Seg v-model="days" :options="periods.slice(2)" :index="true" :label="tr('端口时段', 'Port history')" />
         </div>
         <div class="row between wraprow">
           <small>{{ target.live.address }} → {{ endpoint(target) }}</small>
-          <small>{{ states[chosen.state] || '不在库存' }}{{ chosen.until ? '至 ' + widgets.stamp(chosen.until) : '' }}</small>
+          <small>{{ states[chosen.state] || tr('不在库存', 'Not in pool') }}{{ chosen.until ? tr('至 ', ' until ') + widgets.stamp(chosen.until) : '' }}</small>
         </div>
         <div class="three inline-stats port-stats">
-          <Tile label="最近验证" :value="chosen.rtt > 0 ? num(chosen.rtt, 2) + ' ms' : '—'"
+          <Tile :label="tr('最近验证', 'Last verified')" :value="chosen.rtt > 0 ? num(chosen.rtt, 2) + ' ms' : '—'"
             :hint="chosen.verified ? widgets.stamp(chosen.verified) : null" />
-          <Tile label="复测通过率" :value="pct(stats.ratio(chosen.kept, chosen.checked), 1)"
+          <Tile :label="tr('复测通过率', 'Retest pass rate')" :value="pct(stats.ratio(chosen.kept, chosen.checked), 1)"
             :hint="chosen.checked ? num(chosen.kept) + ' / ' + num(chosen.checked) : null" />
-          <Tile label="最近使用" :value="age(chosen.used)" :hint="chosen.used ? widgets.stamp(chosen.used) : null" />
+          <Tile :label="tr('最近使用', 'Last used')" :value="age(chosen.used)" :hint="chosen.used ? widgets.stamp(chosen.used) : null" />
         </div>
       </section>
       <n-alert v-if="history?.error" type="error">{{ history.error }}</n-alert>
       <Trend v-if="points.some(valid)" :idx="8" :rows="[target]" :port="chosen" :period="days + 2" solo />
       <section v-if="detail.length || (!daily.length && !history?.error)" class="panel stack">
-        <h3>复测与使用</h3>
-        <Matrix v-if="detail.length" :key="chosen.n + '-' + days" :headers="['时间', '事件', 'RTT (ms)', '结果']"
+        <h3>{{ tr('复测与使用', 'Retests and traffic') }}</h3>
+        <Matrix v-if="detail.length" :key="chosen.n + '-' + days" :headers="[tr('时间', 'Time'), tr('事件', 'Event'), 'RTT (ms)', tr('结果', 'Result')]"
           :rows="detail" :pages="detail.length > 12 ? 12 : 0" />
-        <n-empty v-else :description="history?.loading ? '正在读取' : '暂无记录'" />
+        <n-empty v-else :description="history?.loading ? tr('正在读取', 'Loading') : tr('暂无记录', 'No records')" />
       </section>
       <section v-if="daily.length" class="panel stack">
-        <h3>每日汇总</h3>
-        <Matrix :key="chosen.n + '-' + days" :headers="['日期', '复测', '已连接', '有效数', '均值 (ms)']"
+        <h3>{{ tr('每日汇总', 'Daily summary') }}</h3>
+        <Matrix :key="chosen.n + '-' + days" :headers="[tr('日期', 'Date'), tr('复测', 'Checks'), tr('已连接', 'Connected'), tr('有效数', 'Valid'), tr('均值 (ms)', 'Mean (ms)')]"
           :rows="daily" :pages="daily.length > 7 ? 7 : 0" />
       </section>
     </div>

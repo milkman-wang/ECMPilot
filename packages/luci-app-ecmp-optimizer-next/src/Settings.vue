@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from './lang'
 import { computed, h } from 'vue'
 import { Settings2, RadioTower, Network, ShieldCheck, Database, Wrench } from 'lucide-vue-next'
 import { Storage } from './kit'
@@ -19,46 +20,46 @@ const info = computed(() => {
   const { policy = {}, core, api, compatible } = snap.value
   return [
     [
-      ['转发范围', '本机及下游'],
-      ['线路匹配', '实际出口设备'],
-      ['默认端口', 'TCP 443'],
-      ['低收益目标', '持续优选'],
+      [tr('转发范围', 'Scope'), tr('本机及下游', 'Local and forwarded')],
+      [tr('线路匹配', 'WAN match'), tr('实际出口设备', 'Actual egress device')],
+      [tr('默认端口', 'Default port'), 'TCP 443'],
+      [tr('低收益目标', 'Low gains'), tr('持续优选', 'Keep selecting')],
     ],
-    policy.probe,
-    policy.ports,
-    policy.limits,
-    policy.storage,
+    widgets.policy(policy.probe),
+    widgets.policy(policy.ports),
+    widgets.policy(policy.limits),
+    widgets.policy(policy.storage),
     [
-      ['核心服务', statusText.value],
-      ['核心版本', core || '—'],
-      ['接口版本', num(api)],
-      ['兼容状态', compatible && api === 1 ? '兼容' : '只读'],
-      ['安装来源', '本地安装包'],
-      ['外部通知', '未接入'],
+      [tr('核心服务', 'Core service'), statusText.value],
+      [tr('核心版本', 'Core version'), core || '—'],
+      [tr('接口版本', 'API version'), num(api)],
+      [tr('兼容状态', 'Compatibility'), compatible && api === 1 ? tr('兼容', 'Compatible') : tr('只读', 'Read only')],
+      [tr('安装来源', 'Source'), tr('本地安装包', 'Local package')],
+      [tr('外部通知', 'Notifications'), tr('未接入', 'Not connected')],
     ],
   ][s.sub] || []
 })
 const values = computed(() => {
   const status = snap.value.status || {}
   if (s.sub === 1) return [
-    ['探测速率', widgets.fmt(snap.value.probe_rate ?? status.probe_rate, 2, ' 次/秒')],
-    ['探测间隔', widgets.fmt(status.probe_spacing_ms, 0, ' ms')],
-    ['并发上限', num(status.probe_limit)],
+    [tr('探测速率', 'Probe rate'), widgets.fmt(snap.value.probe_rate ?? status.probe_rate, 2, tr(' 次/秒', '/s'))],
+    [tr('探测间隔', 'Probe interval'), widgets.fmt(status.probe_spacing_ms, 0, ' ms')],
+    [tr('并发上限', 'Concurrency limit'), num(status.probe_limit)],
     ...(s.expert ? [
-      ['累计探测', num(status.probe_starts)],
-      ['并发峰值', num(status.peak_inflight)],
-      ['RTT 样本上限', num(status.rtt_window)],
+      [tr('累计探测', 'Total probes'), num(status.probe_starts)],
+      [tr('并发峰值', 'Peak concurrency'), num(status.peak_inflight)],
+      [tr('RTT 样本上限', 'RTT window'), num(status.rtt_window)],
     ] : []),
   ]
   const sys = status.system
   const reason = status.guard || sys?.Pressure
   return [
-    ['保护状态', status.guard ? '已暂停' : !sys ? '—' : sys.Reduced ? '降速中' : '正常'],
-    ['资源压力', widgets.reason(reason)],
+    [tr('保护状态', 'Protection'), status.guard ? tr('已暂停', 'Paused') : !sys ? '—' : sys.Reduced ? tr('降速中', 'Throttled') : tr('正常', 'Normal')],
+    [tr('资源压力', 'Pressure'), widgets.reason(reason)],
     ...(s.expert ? [
-      ['核心 CPU', widgets.fmt(sys?.CPU, 2, '%')],
-      ['辅助 CPU', widgets.fmt(sys?.HelperCPU, 2, '%')],
-      ['连接跟踪上限', num(sys?.Limit)],
+      [tr('核心 CPU', 'Core CPU'), widgets.fmt(sys?.CPU, 2, '%')],
+      [tr('辅助 CPU', 'Helper CPU'), widgets.fmt(sys?.HelperCPU, 2, '%')],
+      [tr('连接跟踪上限', 'Conntrack limit'), num(sys?.Limit)],
     ] : []),
   ]
 })
@@ -71,17 +72,17 @@ function revert() {
 
 <template>
   <div class="row between">
-    <h2>全局设置</h2>
+    <h2>{{ tr('全局设置', 'Settings') }}</h2>
     <Seg
-      :options="['标准', '专家']"
-      label="显示模式"
-      :model-value="s.expert ? '专家' : '标准'"
-      @update:model-value="(v) => (s.expert = v === '专家')"
+      :options="[tr('标准', 'Standard'), tr('专家', 'Expert')]"
+      :label="tr('显示模式', 'Display mode')"
+      :model-value="s.expert ? tr('专家', 'Expert') : tr('标准', 'Standard')"
+      @update:model-value="(v) => (s.expert = v === tr('专家', 'Expert'))"
     />
   </div>
   <div class="settings" :class="{ side: s.width > 1050 }">
     <n-menu v-if="s.width > 1050" class="panel" v-model:value="s.sub" :options="opts" />
-    <Pick v-else-if="s.width < 700" label="设置分组" v-model="s.sub" :options="opts" />
+    <Pick v-else-if="s.width < 700" :label="tr('设置分组', 'Settings')" v-model="s.sub" :options="opts" />
     <div v-else class="subnav">
       <button v-for="(op, i) in opts" :key="i" :class="{ on: s.sub === i }" @click="s.sub = i">
         {{ op.label }}
@@ -91,50 +92,56 @@ function revert() {
       <div class="panel stack">
         <h3>{{ settingsNames[s.sub] }}</h3>
         <n-form v-if="s.sub === 0" label-placement="top" @submit.prevent>
-          <n-form-item label="核心服务">
-            <Pick v-model="s.conf.service" label="核心服务" :disabled="locked" :options="['启用', '停用']" />
+          <n-form-item>
+            <template #label>{{ tr('核心服务', 'Core service') }} <HelpButton topic="enabled" :label="tr('核心服务', 'Core service')" /></template>
+            <Pick v-model="s.conf.service" :label="tr('核心服务', 'Core service')" :disabled="locked" :options="[tr('启用', 'Enabled'), tr('停用', 'Disabled')]" />
           </n-form-item>
-          <n-form-item label="默认库存下限">
-            <Pick v-model="s.conf.stock" label="默认库存下限" :disabled="locked" :options="['32', '64', '128']" />
+          <n-form-item>
+            <template #label>{{ tr('默认库存下限', 'Default pool floor') }} <HelpButton topic="floor" :label="tr('默认库存下限', 'Default pool floor')" /></template>
+            <Pick v-model="s.conf.stock" :label="tr('默认库存下限', 'Default pool floor')" :disabled="locked" :options="['32', '64', '128']" />
           </n-form-item>
-          <n-form-item label="地址检查间隔（分钟）">
-            <Pick v-model="s.conf.dns" label="地址检查间隔" :disabled="dnsLocked" :options="['15', '30', '60']" />
+          <n-form-item>
+            <template #label>{{ tr('地址检查间隔（分钟）', 'DNS interval (min)') }} <HelpButton topic="interval" :label="tr('地址检查间隔（分钟）', 'DNS interval (min)')" /></template>
+            <Pick v-model="s.conf.dns" :label="tr('地址检查间隔', 'DNS interval')" :disabled="dnsLocked" :options="['15', '30', '60']" />
           </n-form-item>
         </n-form>
         <Pairs v-if="s.sub === 1 || s.sub === 3" :items="values" />
         <n-form-item
           v-if="s.sub === 2"
-          label="全局优选端口排除"
           :validation-status="excludeError ? 'error' : undefined"
           :feedback="excludeError"
         >
+          <template #label>
+            {{ tr('全局优选端口排除', 'Excluded preferred ports') }}
+            <HelpButton topic="exclude" :label="tr('全局优选端口排除', 'Excluded preferred ports')" />
+          </template>
           <n-input
             v-model:value="s.conf.exclude"
             :disabled="locked"
-            :input-props="{ 'aria-label': '全局优选端口排除' }"
-            placeholder="单端口或区间，逗号分隔"
+            :input-props="{ 'aria-label': tr('全局优选端口排除', 'Excluded preferred ports') }"
+            :placeholder="tr('单端口或区间，逗号分隔', 'Ports or ranges, comma-separated')"
           />
         </n-form-item>
         <div class="row" v-if="sectionKeys[s.sub]">
-          <n-button :disabled="locked || !changed(s.sub)" @click="revert">重置本组</n-button>
+          <n-button :disabled="locked || !changed(s.sub)" @click="revert">{{ tr('重置本组', 'Reset group') }}</n-button>
         </div>
         <Storage v-if="s.sub === 4" />
         <template v-if="s.sub === 5">
-          <n-button :disabled="locked" @click="openVersions">历史配置</n-button>
+          <n-button :disabled="locked" @click="openVersions">{{ tr('历史配置', 'Saved versions') }}</n-button>
           <n-divider />
-          <b class="bad">服务操作</b>
+          <b class="bad">{{ tr('服务操作', 'Service actions') }}</b>
           <div class="row">
-            <n-button :disabled="!canCommand()" @click="command('重启')">重启</n-button>
-            <n-button :disabled="!canCommand()" secondary type="error" @click="command('清空历史')">
-              清空历史
+            <n-button :disabled="!canCommand()" @click="command(tr('重启', 'Restart'))">{{ tr('重启', 'Restart') }}</n-button>
+            <n-button :disabled="!canCommand()" secondary type="error" @click="command(tr('清空历史', 'Clear history'))">
+              {{ tr('清空历史', 'Clear history') }}
             </n-button>
           </div>
         </template>
       </div>
       <div class="panel">
-        <h3>{{ ['匹配范围', '采样规则', '端口范围', '保护阈值', '保留周期', '版本管理'][s.sub] }}</h3>
+        <h3>{{ [tr('匹配范围', 'Scope'), tr('采样规则', 'Sampling rules'), tr('端口范围', 'Port ranges'), tr('保护阈值', 'Thresholds'), tr('保留周期', 'Retention'), tr('版本管理', 'Versions')][s.sub] }}</h3>
         <Pairs v-if="info.length" :items="info" />
-        <n-empty v-else description="暂无参数" />
+        <n-empty v-else :description="tr('暂无参数', 'No parameters')" />
       </div>
     </div>
   </div>

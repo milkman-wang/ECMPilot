@@ -1,0 +1,44 @@
+# 停用、撤销与卸载
+
+## 只停用一个目标
+
+保留其他目标与服务。选择目标，关闭启用，检查预览差异后应用。只改为观察会继续探测并隔离普通端口。以下完整卸载步骤适用于所有目标均不再需要的设备。
+
+## 备份与停服
+
+保存原配置、历史和旧签名包。通过独立管理连接操作，记录启动状态。
+
+## 恢复原 NAT 并卸载
+
+确认核心已停止，再撤销专表。
+
+```sh
+(
+  set -e
+  /etc/init.d/ecmp-optimizer stop
+  /etc/init.d/ecmp-optimizer disable
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    pidof ecmp-optimizer >/dev/null || break
+    sleep 1
+  done
+  if pidof ecmp-optimizer >/dev/null; then exit 1; fi
+  if nft list table ip ecmp_optimizer >/dev/null 2>&1; then
+    /etc/init.d/ecmp-optimizer withdraw
+  fi
+)
+```
+
+等待最多约 15 秒。命令失败或进程仍在时，暂停卸载并查日志。
+
+单独停止服务时，匹配目标仍保留普通端口隔离。核心停止后执行 `withdraw` 才撤销专表。卸载时先删面板，再删核心。仅安装核心时跳过面板命令。
+
+| 系统 | 面板 | 核心 |
+| --- | --- | --- |
+| 25.12 | `apk del luci-app-ecmp-optimizer` | `apk del ecmp-optimizer` |
+| 24.10 | `opkg remove luci-app-ecmp-optimizer` | `opkg remove ecmp-optimizer` |
+
+完成后确认插件专表消失、普通连接可用。修改过的配置和历史可能保留。无需清空 Conntrack、重拨或重启路由器。
+
+## 重新安装
+
+需要恢复时重新[验签安装](../install.md)，对照备份预览配置。确认当前出口和地址仍有效后逐个启用。

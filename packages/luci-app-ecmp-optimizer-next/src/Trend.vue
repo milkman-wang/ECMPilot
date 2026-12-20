@@ -1,4 +1,5 @@
 <script setup>
+import { tr } from './lang'
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Table2, Maximize, ChevronDown, ChevronUp, LockKeyhole, LockKeyholeOpen } from 'lucide-vue-next'
 import { s, prefs, chartNames, num, unlock } from './store'
@@ -78,7 +79,7 @@ function scale(axis) {
   }
   const min = Math.min(...vals)
   const max = Math.max(...vals)
-  const countAxis = ['次', '个'].includes(unit)
+  const countAxis = [tr('次', 'count'), tr('个', 'ports')].includes(unit)
   const pad = (max - min || Math.max(Math.abs(max) * 0.02, 0.2)) * 0.14
   let lo = bar ? Math.min(0, min - (min < 0 ? pad : 0)) : min - pad
   let hi = bar ? Math.max(0, max + (max > 0 ? pad : 0)) : max + pad
@@ -227,14 +228,14 @@ watch(model, () => {
         <h3 v-else>{{ model.title }}</h3>
         <div class="row tight chart-controls">
           <button class="mini-link" v-if="fixed && current >= 0" @click="clear">
-            <LockKeyholeOpen :size="14" />解锁
+            <LockKeyholeOpen :size="14" />{{ tr('解锁', 'Unlock') }}
           </button>
-          <IconBtn v-if="!big" :icon="Table2" label="查看数据" @click="open('图表数据')" />
-          <IconBtn v-if="!big" :icon="Maximize" label="放大图表" @click="open('放大图表')" />
+          <IconBtn v-if="!big" :icon="Table2" :label="tr('查看数据', 'Show data')" @click="open(tr('图表数据', 'Chart data'))" />
+          <IconBtn v-if="!big" :icon="Maximize" :label="tr('放大图表', 'Chart detail')" @click="open(tr('放大图表', 'Chart detail'))" />
           <IconBtn
             v-if="slotId != null"
             :icon="collapsed ? ChevronDown : ChevronUp"
-            :label="collapsed ? '展开' : '收起'"
+            :label="collapsed ? tr('展开', 'Expand') : tr('收起', 'Collapse')"
             @click="prefs.fold[slotId] = !collapsed"
           />
         </div>
@@ -254,7 +255,7 @@ watch(model, () => {
           <small v-if="idx === 6">{{ model.seq[0].unit }}</small>
           <small v-if="idx === 7">MiB</small>
         </div>
-        <n-empty v-if="empty" class="blank" :description="model.state || '暂无样本'" />
+        <n-empty v-if="empty" class="blank" :description="model.state || tr('暂无样本', 'No samples')" />
         <div
           v-else
           class="figure"

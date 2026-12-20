@@ -1,0 +1,67 @@
+.ec-tool {
+  --ec-accent: var(--vp-c-brand-1, #205ac9);
+  --ec-positive: #00745e;
+  --ec-caution: #9c4807;
+  --ec-pad: clamp(14px, 2.5vw, 24px);
+  width: 100%;
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  font: 14px/1.5 var(--vp-font-family-base, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-1);
+  container: tool / inline-size;
+}
+.dark .ec-tool { --ec-positive: #5cdec1; --ec-caution: #ffbd79 }
+.ec-tool *, .ec-tool *::before, .ec-tool *::after { box-sizing: border-box }
+.ec-tool p { margin: 0; padding: 0; line-height: 1.55; font-size: 14px }
+.ec-tool .ec-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--ec-pad);
+  gap: 12px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.ec-toolbar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ec-tool svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.ec-toolbar span svg { color: var(--ec-accent) }
+.ec-tool .ec-reset {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 40px;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 600;
+  padding: 0 8px;
+  margin: 0 -8px 0 0;
+  background: transparent;
+  border: none;
+  color: var(--ec-accent);
+  border-radius: 7px;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.ec-tool .ec-reset:hover { background: var(--vp-c-bg-soft) }
+.ec-tool :is(button, select, summary, input):focus-visible { outline: 3px solid var(--ec-accent); outline-offset: 2px }
+.ec-tool .ec-success { color: var(--ec-positive) }
+.ec-tool .ec-warning { color: var(--ec-caution) }
+.ec-tool .ec-note { font-size: 13px; color: var(--vp-c-text-2) }
+@media (pointer: coarse) {
+  .ec-tool .ec-reset { min-height: 44px }
+}
+@media print {
+  .ec-tool .ec-reset { display: none }
+  .ec-tool { break-inside: avoid }
+}

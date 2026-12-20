@@ -1,3 +1,4 @@
+import { tr } from './lang'
 import { s, data, stats, widgets, options, byLine, chartNames, num, pct, hhmm } from './store'
 
 const blue = 'var(--blue)'
@@ -5,9 +6,9 @@ const teal = 'var(--teal)'
 const orange = 'var(--orange)'
 const purple = 'var(--purple)'
 const groups = [
-  ['随机对照', 'Control', orange],
-  ['业务优选', 'Optimized', blue],
-  ['独立复测', 'Recheck', teal],
+  [tr('随机对照', 'Random control'), 'Control', orange],
+  [tr('业务优选', 'Live traffic'), 'Optimized', blue],
+  [tr('独立复测', 'Retests'), 'Recheck', teal],
 ]
 const finite = Number.isFinite
 
@@ -46,7 +47,7 @@ export function history(rows, resource = false, period = s.period) {
 }
 
 function frame(title, x, seq, source) {
-  const state = source?.error || (source?.loading && !source.loaded ? '正在读取' : '')
+  const state = source?.error || (source?.loading && !source.loaded ? tr('正在读取', 'Loading') : '')
   return { title, x, seq, labels: x, spans: [], step: 0, state }
 }
 
@@ -55,8 +56,8 @@ export function series(idx, rows, port, period, shared) {
   if (idx === 2) {
     const lines = byLine(rows)
     return frame(chartNames[idx], lines.map((l) => l.key), [
-      line('业务收益', lines.map((l) => l.summary.b), blue, '%', 'group'),
-      line('探测收益', lines.map((l) => l.summary.p), teal, '%', 'group'),
+      line(tr('业务收益', 'Traffic gain'), lines.map((l) => l.summary.b), blue, '%', 'group'),
+      line(tr('探测收益', 'Probe gain'), lines.map((l) => l.summary.p), teal, '%', 'group'),
     ], data('target'))
   }
   const { points, spans, step, labels, source } = shared || history(rows, idx === 7, period)
@@ -65,50 +66,50 @@ export function series(idx, rows, port, period, shared) {
   switch (idx) {
     case 0:
       seq = [
-        line('业务收益', points.map((p) => p.business.pct), blue),
-        line('探测收益', points.map((p) => p.probe.pct), teal, '%', 'dash'),
+        line(tr('业务收益', 'Traffic gain'), points.map((p) => p.business.pct), blue),
+        line(tr('探测收益', 'Probe gain'), points.map((p) => p.probe.pct), teal, '%', 'dash'),
       ]
       break
     case 1:
       seq = [
-        line('优选', values('issued'), blue, '次', 'bar'),
-        line('回退', values('fallback'), orange, '次', 'stack'),
-        line('命中率', values('hit'), purple, '%', 'line', 1),
+        line(tr('优选', 'Live'), values('issued'), blue, tr('次', 'count'), 'bar'),
+        line(tr('回退', 'Fallback'), values('fallback'), orange, tr('次', 'count'), 'stack'),
+        line(tr('命中率', 'Hit rate'), values('hit'), purple, '%', 'line', 1),
       ]
       break
     case 3:
       seq = [
-        line('随机 RTT', values('control'), orange, 'ms'),
-        line('优选 RTT', values('optimized'), blue, 'ms'),
-        line('复测 RTT', values('recheck'), teal, 'ms', 'dash'),
+        line(tr('随机 RTT', 'Random RTT'), values('control'), orange, 'ms'),
+        line(tr('优选 RTT', 'Live RTT'), values('optimized'), blue, 'ms'),
+        line(tr('复测 RTT', 'Retest RTT'), values('recheck'), teal, 'ms', 'dash'),
       ]
       break
     case 4:
       seq = [
-        line('库存目标', values('stock'), 'var(--muted)', '个', 'dash'),
-        line('可用', values('available'), blue, '个'),
-        line('备用', values('spare'), teal, '个'),
-        line('冷却', values('cooling'), orange, '个'),
-        line('待复测', values('waiting'), purple, '个'),
+        line(tr('库存目标', 'Pool target'), values('stock'), 'var(--muted)', tr('个', 'ports'), 'dash'),
+        line(tr('可用', 'Ready'), values('available'), blue, tr('个', 'ports')),
+        line(tr('备用', 'Spare'), values('spare'), teal, tr('个', 'ports')),
+        line(tr('冷却', 'Cooling'), values('cooling'), orange, tr('个', 'ports')),
+        line(tr('待复测', 'Pending'), values('waiting'), purple, tr('个', 'ports')),
       ]
       break
     case 5:
       seq = [
-        line('握手成功率', values('success'), blue),
-        line('命中率', values('hit'), teal, '%', 'dash'),
+        line(tr('握手成功率', 'Handshake success'), values('success'), blue),
+        line(tr('命中率', 'Hit rate'), values('hit'), teal, '%', 'dash'),
       ]
       break
     case 6: {
       const small = points.every((p) => !(p.rx >= 1048576 || p.tx >= 1048576))
       const unit = small ? 'KiB' : 'MiB'
       const amount = (key) => points.map((p) => finite(p[key]) ? p[key] / (small ? 1024 : 1048576) : null)
-      seq = [line('发送', amount('tx'), blue, unit), line('接收', amount('rx'), teal, unit, 'dash')]
+      seq = [line(tr('发送', 'Sent'), amount('tx'), blue, unit), line(tr('接收', 'Received'), amount('rx'), teal, unit, 'dash')]
       break
     }
     case 7:
       seq = [
-        line('单核 CPU', values('cpu'), blue),
-        line('内存峰值', values('rss'), teal, 'MiB', 'line', 1),
+        line(tr('单核 CPU', 'Service CPU'), values('cpu'), blue),
+        line(tr('内存峰值', 'Peak RSS'), values('rss'), teal, 'MiB', 'line', 1),
       ]
       break
   }
@@ -122,21 +123,21 @@ function portSeries(station, port, period) {
     r.kind === kind && r.ok !== false && !r.retransmit && r.rtt > 0 ? r.rtt : null,
   )
   const seq = [
-    line('独立复测', samples('recheck'), teal, 'ms'),
-    line('业务握手', samples('optimized'), blue, 'ms'),
-    line('探索', samples('explore'), orange, 'ms'),
+    line(tr('独立复测', 'Retests'), samples('recheck'), teal, 'ms'),
+    line(tr('业务握手', 'Live handshake'), samples('optimized'), blue, 'ms'),
+    line(tr('探索', 'Discovery'), samples('explore'), orange, 'ms'),
   ]
-  if (recent.some((r) => r.kind === 'summary')) seq.push(line('日均值', samples('summary'), purple, 'ms'))
+  if (recent.some((r) => r.kind === 'summary')) seq.push(line(tr('日均值', 'Daily mean'), samples('summary'), purple, 'ms'))
   const x = recent.map((r) => r.kind === 'summary' ? widgets.stamp(r.at).slice(0, 5) : hhmm(r.at * 1000))
   const labels = recent.map((r) => r.kind === 'summary' ? widgets.stamp(r.at).slice(0, 5) : widgets.stamp(r.at))
-  return { ...frame('历史 RTT', x, seq, source), labels }
+  return { ...frame(tr('历史 RTT', 'RTT history'), x, seq, source), labels }
 }
 
 export function decaySeries(points, source) {
-  return frame('间隔（分钟）', points.map((p) => p.label), [
-    line('业务收益', points.map((p) => p.business.pct), blue),
-    line('探测收益', points.map((p) => p.probe.pct), teal, '%', 'dash'),
-    line('复测通过率', points.map((p) => p.pass), purple, '%', 'line', 1),
+  return frame(tr('间隔（分钟）', 'Age (min)'), points.map((p) => p.label), [
+    line(tr('业务收益', 'Traffic gain'), points.map((p) => p.business.pct), blue),
+    line(tr('探测收益', 'Probe gain'), points.map((p) => p.probe.pct), teal, '%', 'dash'),
+    line(tr('复测通过率', 'Retest pass rate'), points.map((p) => p.pass), purple, '%', 'line', 1),
   ], source)
 }
 
@@ -173,13 +174,13 @@ export function histogram(groups, cumulative, phone, source) {
     return (range.length > 1 ? num(range[0], 2) + ' – ' : '') + end + ' ms'
   })
   const marks = ranges.map((range) => num(range[range.length - 1], 2))
-  return { ...frame(cumulative ? '累计分布 · ms' : '延迟直方图 · ms', marks, seq, source), labels }
+  return { ...frame(cumulative ? tr('累计分布 · ms', 'CDF · ms') : tr('延迟直方图 · ms', 'RTT histogram · ms'), marks, seq, source), labels }
 }
 
 export function formatVal(x, unit) {
   if (!finite(x)) return '—'
   if (unit === '%') return pct(x)
-  const digits = ['次', '个'].includes(unit) ? 0 : unit === 'MiB' ? 3 : 2
+  const digits = [tr('次', 'count'), tr('个', 'ports')].includes(unit) ? 0 : unit === 'MiB' ? 3 : 2
   return num(x, digits) + ' ' + unit
 }
 

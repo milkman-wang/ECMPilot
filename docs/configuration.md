@@ -6,6 +6,18 @@ ECMPilot reads `/etc/config/ecmp_optimizer`. Use one named `config service 'main
 
 [One WAN](../examples/single-wan.uci) · [Two WANs](../examples/multi-wan.uci). The examples are disabled and use documentation addresses. Replace them with your own endpoints before applying. LuCI rejects documentation addresses, private ranges and Fake IPs.
 
+## Downloadable examples
+
+Each file has one service section. All services and targets are disabled and use reserved addresses. Merge only the required targets into an existing configuration. Replace addresses, ports, uplinks, devices and exclusions before previewing. Keep the original configuration backed up.
+
+- [Single WAN](../examples/single-wan.uci)
+- [Multi-WAN](../examples/multi-wan.uci)
+- [Proxy](../examples/proxy.uci)
+- [VPN](../examples/vpn.uci)
+- [Multiple targets](../examples/multi-target.uci)
+- [High concurrency](../examples/high-concurrency.uci)
+- [Dynamic DNS](../examples/dynamic-dns.uci)
+
 ## Service
 
 | Option | Initial value | Meaning |
@@ -70,13 +82,14 @@ The optional study runs two sampling rounds per initialization. It draws 96 port
 
 `fixed` keeps the address. `notify` reports a change without rewriting it. `auto` requires two identical, unique, acceptable answers separated by at least the configured interval. Failed, multiple, reserved or conflicting answers leave the last address intact. Changes to the target or resolver invalidate the old evidence. Review any external routing policy separately before using automatic updates.
 
-LuCI previews a typed diff and applies the displayed address against the same configuration revision. Concurrent changes, pending UCI edits and incompatible core versions can block a write. Refresh and reconcile before retrying. The service retains up to ten previous managed configurations. Treat them as private. Direct UCI edits need a separate backup.
+LuCI previews a typed diff and applies the displayed address against the same configuration revision. Concurrent changes, pending UCI edits and incompatible core versions can block a write. Refresh and reconcile before retrying. The service retains up to 10 previous managed configurations. Treat them as private. Direct UCI edits need a separate backup.
 
 ```sh
 uci changes ecmp_optimizer
 uci commit ecmp_optimizer
 /etc/init.d/ecmp-optimizer reload
-ubus call ecmp-optimizer status
 ```
+
+After enabling, use the [bounded wait in the installation guide](install.md#cli-configuration) to confirm the running state.
 
 Initialize `main.stock` and every target port explicitly in hand-written files. Recheck the device after switching from DHCP or static addressing to PPPoE. [Troubleshooting and withdrawal](install.md#troubleshooting).

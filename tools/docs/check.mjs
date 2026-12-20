@@ -1,0 +1,143 @@
+import { readFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { posix } from 'node:path'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { parse } from 'parse5'
+import { unzipSync } from 'fflate'
+import { entries, sourcePath, locales, site } from './catalog.mjs'
+
+const dist = 'docs/.vitepress/dist'
+const pending = []
+const errors = new Set()
+const fail = message => errors.add(message)
+const read = file => readFileSync(file, 'utf8')
+const preview = process.env.DOCS_PREVIEW === '1'
+const files = new Set(readdirSync(dist, {recursive:true}))
+const pages = JSON.parse(read('docs/.vitepress/generated/pages.json'))
+const anchors = new Map()
+const links = []
+const sha = data => createHash('sha256').update(data).digest('hex')
+const help = read('packages/luci-app-ecmp-optimizer/files/www/luci-static/resources/ecmp/help.js')
+
+function visit(node, fn) {
+  if (node.tagName) fn(node.tagName, Object.fromEntries(node.attrs.map(a=>[a.name,a.value])))
+  if (node.childNodes) for (const child of node.childNodes) visit(child, fn)
+}
+for (const key of Object.keys(pages)) {
+  const file = key + '.html'
+  const ids = new Set()
+  const path = '/' + key.replace(/\/index$/, '/')
+  let canonical = '', languages = 0
+  visit(parse(read(dist + '/' + file)), (tag, attr) => {
+    if (attr.id && ids.has(attr.id)) fail(file + ' duplicate #' + attr.id)
+    if (attr.id) ids.add(attr.id)
+    if (tag === 'link' && attr.rel === 'canonical') canonical = attr.href
+    if (tag === 'link' && attr.hreflang) languages++
+    if (tag === 'img' && attr.alt === undefined) fail(file + ' missing alt')
+    if (attr.src && /^(?:https?:)?\/\//.test(attr.src)) fail(file + ' remote resource')
+    const href = attr.href || attr.src
+    if (href && !/^(?:https?:|mailto:|data:)/.test(href)) links.push([path,href])
+  })
+  anchors.set(file, ids)
+  if (canonical !== site + path || languages !== 3) fail(file + ' canonical or language')
+  if (/<!-- interactive -->|<PortalTool|<script\b/i.test(pages[key].raw)) fail('Non-Markdown in ' + key)
+}
+for (const match of help.matchAll(/\['[a-z-]+', \d+, '([a-z/-]+(?:#[a-z0-9-]+)?)'/g)) {
+  for (const lang of locales) links.push(['LuCI', '/v1.0/' + lang + '/' + match[1]])
+}
+for (const [path, href] of links) {
+  let url
+  try { url = new URL(href, site + (path === 'LuCI' ? '/' : path)) }
+  catch { fail(path + ' invalid link'); continue }
+  const name = decodeURIComponent(url.pathname).replace(/^\/(?:(?:latest|v1\.0|next)\/)?/, '')
+  const file = name.endsWith('/') ? name + 'index.html' : files.has(name) ? name : name + '.html'
+  if (!files.has(file) || (url.hash && !anchors.get(file)?.has(decodeURIComponent(url.hash.slice(1))))) {
+    if (preview && !files.has(file)) continue
+    fail(path + ' → ' + href)
+  }
+}
+const commands = body => Array.from(body.matchAll(/```(?:sh|uci|json|bash)\n([\s\S]*?)```/g), m => m[1].trim()).sort()
+const tokens = body => Array.from(body.matchAll(/`([a-z][\w.]*|[0-9][\d.,–-]*)`/g), m=>m[1])
+const digits = body => [...new Set(Array.from(body.replace(/!?\[[^\]]*\]\(.*?\)/g,'').matchAll(/(?<![\w])\d+(?:[.,]\d+)*/g), x=>x[0]))].sort()
+const ref = process.env.DOCS_BASE
+let changed
+if (ref && !/^0+$/.test(ref) && /^[0-9a-f]{40}$/.test(ref)) {
+  changed = new Set(execFileSync('git',['diff','--name-only',ref,'HEAD','--','docs'],{encoding:'utf8'}).split('\n'))
+}
+for (const [slug] of [['index'],...entries]) {
+  const pair = locales.map(lang=>sourcePath(lang,slug))
+  if (pair.some(f => !existsSync(f))) {
+    pending.push(slug + ' — missing page'); continue
+  }
+  const [en, zh] = pair.map(read)
+  if (changed && changed.has(pair[0]) !== changed.has(pair[1])) pending.push(slug + ' — review counterpart')
+  if (String(commands(en)) !== String(commands(zh))) pending.push(slug + ' — commands')
+  if (/^(reference\/(target|global|cli)|configuration|compatibility)$/.test(slug)) {
+    if (String([...new Set(tokens(en))].sort()) !== String([...new Set(tokens(zh))].sort()))
+      pending.push(slug + ' — terminology')
+    if (String(digits(en)) !== String(digits(zh))) pending.push(slug + ' — numerical parameters')
+  }
+  if (/^(install|development\/security|start\/(uninstall|prepare|upgrade))$/.test(slug) &&
+      (!/(signature|verify|authorized|permission|independent|protect|private|backup)/i.test(en)
+        || !/(验签|签名|授权|获准|独立|私密|安全|备份)/.test(zh))) pending.push(slug + ' — safety note')
+}
+writeFileSync('docs/.vitepress/generated/translations.txt',pending.join('\n') + '\n')
+if (pending.length) {
+  console.log('Translation review:',pending.join(', '))
+  if (!preview) fail('Unresolved translation differences')
+}
+
+for (const name of readdirSync('examples').filter(n=>n.endsWith('.uci'))) {
+  const sample = read('examples/'+name)
+  const count = sample.match(/^config /gm)?.length || 0
+  if (!count || sample.match(/^\s+option enabled '0'$/gm)?.length !== count ||
+      !sample.includes("option mode 'observe'") || /option address '(?!192\.0\.2\.)/.test(sample))
+    fail('Unsafe example ' + name)
+}
+for (const line of read(dist+'/data/SHA256SUMS').trim().split('\n')) {
+  const [expected,name] = line.split(/\s+/)
+  if (!/^[\w.-]+$/.test(name) || sha(readFileSync(dist+'/data/'+name)) !== expected) fail('Data integrity mismatch')
+}
+
+function privacy(file, bytes) {
+  if (/\.(?:map|key|pem|sec|rsa|pcap|log)$/i.test(file) || /(^|\/)(?:private|\.env|\.git)(\/|$)/.test(file))
+    fail('Sensitive file type: ' + file)
+  if (file.endsWith('.png')) {
+    for (let at=8; at+12<=bytes.length; at+=bytes.readUInt32BE(at)+12) {
+      if (['eXIf','tEXt','zTXt','iTXt','tIME'].includes(bytes.toString('ascii',at+4,at+8))) fail('Review image metadata: '+file)
+    }
+    return
+  }
+  if (/\.(?:zip|woff2|ico|webp)$/.test(file)) return
+  const body = bytes.toString('utf8')
+  if (/-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:github_pat_|gh[pousr]_)[\w-]{20,}|(?:\/Users\/|\/home\/)[\w.-]+\//.test(body))
+    fail('Private token or path in ' + file)
+  if (/\.(?:md|csv|txt|html|uci)$/.test(file) || /(?:^|\/)data\/.+\.json$/.test(file)) {
+    for (const [ip] of body.matchAll(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g)) {
+      if (!/^(?:192\.0\.2|198\.51\.100|203\.0\.113|127\.0\.0)\.\d+$/.test(ip)) fail('Review address in '+file)
+    }
+    if (/\b(?:FIXME|TODO)\b|@KEY_SHA256@/.test(body)) fail('Unresolved template in ' + file)
+  }
+}
+const archive = readFileSync(dist+'/ECMPilot-handbook.zip')
+if (sha(archive) !== read(dist+'/ECMPilot-handbook.zip.sha256').split(' ')[0]) fail('Manual checksum')
+for (const [name, bytes] of Object.entries(unzipSync(archive))) {
+  if (posix.normalize(name) !== name || name.startsWith('/') || name.startsWith('../')) fail('Unsafe manual member')
+  if (name.endsWith('.html') && /<script\b|<(?:img|iframe|source)\b[^>]*src="https?:/i.test(Buffer.from(bytes).toString()))
+    fail('Active offline content: '+name)
+  privacy(name,Buffer.from(bytes))
+}
+for (const name of files) {
+  if (!name.includes('.') || !/\.[a-z0-9]+$/i.test(name)) continue
+  privacy(name,readFileSync(dist+'/'+name))
+}
+const source = execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'], {encoding:'utf8'})
+for (const file of source.split('\0').filter(Boolean)) {
+  if (!existsSync(file) || file === 'docs/releases/v1.0.0.md') continue
+  if (!/^(?:docs\/|examples\/|tools\/(?:research|docs)\/|README|\.github\/)/.test(file)) continue
+  privacy(file,readFileSync(file))
+}
+if (errors.size) {
+  console.error(Array.from(errors).slice(0,14).join('\n'), '\nProblems:', errors.size)
+  process.exitCode = 1
+} else console.log('Checked', Object.keys(pages).length, 'localized pages, release files, help destinations, data and manual')

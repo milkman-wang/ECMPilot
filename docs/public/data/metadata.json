@@ -1,0 +1,36 @@
+{
+  "dataset": "ecmpilot-field-01",
+  "schema": 1,
+  "kind": "archived aggregates, no live queries",
+  "units": {
+    "s": "elapsed seconds from the start of the applicable study",
+    "ms": "milliseconds",
+    "us": "microseconds",
+    "pct": "percent, or percentage points for a CPU difference",
+    "mib": "1048576 bytes"
+  },
+  "field": {
+    "core": "0.2.0-r1 (pre-release deployment)",
+    "targets": 24,
+    "groups": {"A": 15, "B": 7, "C": 2},
+    "counter_span_s": 9663,
+    "capture_ranges_s": [[0,4527],[5459,9455]],
+    "capture_span_s": 8523,
+    "scope": "IPv4 TCP. Captures use half-open intervals. Match by target and SYN sequence at ingress and egress. Measure outbound SYN to the first matching inbound SYN-ACK. Unmatched ordinary-range local handshakes are background controls. Exclude duplicate SYNs and missing replies from latency. Each target pools both capture intervals before scoring. No one-to-one matching of business and control observations.",
+    "statistics": "Milliseconds rounded to 0.001 per target. Median averages the middle two when even. P95 uses rank ceil(0.95 n). Subtract preferred from control. Divide that difference by the target's control before averaging percentages. Positive means faster. Weight by valid preferred observations or give each eligible target one vote.",
+    "allocation": "issued / (issued + empty + inactive). All real business here, no pilot traffic. Repeats can also receive a reply. kept / checked counts graded routine retests. Fresh allocation never guarantees a path.",
+    "privacy": "IDs and group labels are anonymous. No geographic mapping, wall time, addresses, interface names, packet data or per-flow records. The three sampling studies have no shared target ID."
+  },
+  "files": {
+    "targets.csv": "One row per anonymous endpoint. Through lost: full-span counters except stock and available, which are final snapshots. preferred_*, control_* and ordinary_n cover the captures only. n counts handshakes, retry counts duplicates, valid counts usable RTTs. probes counts accounted background mappings.",
+    "windows.csv": "One row per complete capture. _matched counts valid observations on targets with both groups in that window. Forwarding uses ingress-to-egress SYN time in microseconds, excludes repeated SYNs and requires a reply. *_business_* and *_equal_* are separate weighted target differences.",
+    "trend.csv": "Same fields as windows.csv, recomputed in independent subwindows. Nominal 900 s, residual tails shorter than half a step included in the previous subwindow. Target coverage and weights vary. Do not sum or average ratios to reproduce the headline.",
+    "histogram.csv": "Pooled valid handshakes in 25 ms half-open bins [from_ms, to_ms). Normalize each series by its own total. No target reweighting. The CDF at the upper edge counts samples strictly below it.",
+    "age.csv": "Separate 14-target study, four rounds on 0.1.0-r18 plus two on 0.1.0-r23. Collection spans were 6936 s and 7780 s respectively. Six sets of 16 planned pairs per target. delay_s is planned. min_s and max_s are observed age, rounded to 0.1 s. *_equal_pct averages target reductions using complete pairs. kept requires a valid retest below the same target, round and delay group's valid random median. A failed individual control excludes that pair from RTT differences, not the corresponding graded retest.",
+    "reconnect.csv": "Independent pre-package TCP test, one endpoint over 3685 s. 96 initial probes split at 134.829 ms, below is fast. Disjoint 5, 15 and 60 minute cohorts. Idle is close to next SYN. fast_* and slow_* describe retests grouped by original band. fresh_* describe interleaved new random ports. No complete 30 minute comparison.",
+    "resources.csv": "First capture only. 377 snapshots at 12 s intervals from +11 s through +4523 s. Service CPU percent of one core, service RSS MiB and total system Conntrack entries. Summary per 300 s, with the final tail included. End values are the final available inventory and inventory goal in each subwindow.",
+    "overhead.csv": "Probe counts and attributed bytes span the counter interval. History usage is the final reported footprint, including older records. Forwarding spans both captures. Service and system summaries use the first capture's resource samples. The whole-system connection count cannot be attributed to the service. The worker peak sums simultaneous resident sizes in KiB, including short-lived helpers, in a separate high-frequency audit of the steady period. Offline, guard and pause counts apply to the 377 regular snapshots.",
+    "panel.csv": "Separate 0.2.0-r7 panel measurement. One foreground tab and repeated view switching. Web CPU differences and extra RSS use a 16 s idle reference. Static assets and read requests used the active deployment through an isolated login shell."
+  },
+  "limitations": "No randomized assignment of business traffic. SYN-ACK is neither application health nor a physical route trace. Target means, medians, percentiles and per-window statistics are supplied aggregates. No exact pooled quantiles, raw-sample uncertainty estimates or long-term extrapolation can be recovered."
+}

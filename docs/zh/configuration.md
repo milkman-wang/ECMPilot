@@ -6,6 +6,18 @@
 
 [单 WAN](../../examples/single-wan.uci) · [多 WAN](../../examples/multi-wan.uci)。示例默认停用，启用前换成有权探测的实际服务。LuCI 拒绝文档示例地址、私网地址和 Fake IP。
 
+## 下载示例
+
+每个文件只保留一个服务段。示例使用保留地址，服务和目标均停用。已有配置时仅合并所需目标段，替换地址、端口、出口、设备和预留项后再预览。请勿直接覆盖运行配置。
+
+- [单 WAN](../../examples/single-wan.uci)
+- [多 WAN](../../examples/multi-wan.uci)
+- [代理](../../examples/proxy.uci)
+- [VPN](../../examples/vpn.uci)
+- [多目标](../../examples/multi-target.uci)
+- [高并发](../../examples/high-concurrency.uci)
+- [动态 DNS](../../examples/dynamic-dns.uci)
+
 ## 全局设置
 
 | 参数 | 初始值 | 说明 |
@@ -76,7 +88,8 @@ LuCI 先预览差异，再按同一配置版本提交预览中的地址。并行
 uci changes ecmp_optimizer
 uci commit ecmp_optimizer
 /etc/init.d/ecmp-optimizer reload
-ubus call ecmp-optimizer status
 ```
+
+启用后按[安装页的有界等待步骤](install.md#命令行配置)确认状态。
 
 手写配置请明确填写 `main.stock` 和每个目标的 `port`。DHCP 或静态地址改为 PPPoE 时重新核对设备名。[排障及撤销规则](install.md#故障排查)

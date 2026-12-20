@@ -28,7 +28,7 @@ import {
   NMenu,
 } from 'naive-ui'
 import App from './App.vue'
-import { IconBtn, Seg, Pick, Matrix, Pairs, Tile, Events, Flag } from './kit'
+import { HelpButton, IconBtn, Seg, Pick, Matrix, Pairs, Tile, Events, Flag } from './kit'
 import { start, stop, beforeSwitch, saveDraft, applyDraft, resetDraft, switchUI } from './store'
 
 export function mount(root, bridge, initial) {
@@ -60,6 +60,7 @@ export function mount(root, bridge, initial) {
     NDivider,
     NProgress,
     NMenu,
+    HelpButton,
     IconBtn,
     Seg,
     Pick,

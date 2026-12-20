@@ -1,6 +1,76 @@
 'use strict';
 'require baseclass';
 
+const chinese = /^zh(?:-|_|$)/i.test(document.documentElement.lang || navigator.language || '');
+const tr = (zh, en) => chinese ? zh : en;
+
+// The policy table is supplied by the core in Chinese. Localize only the
+// fixed table entries, never user labels, domains or address fields.
+const policyLabels = {
+	普通端口: 'Ordinary ports', 优选端口: 'Preferred ports', 冷却时间: 'Cooldown', 自动库存: 'Pool sizes',
+	每秒上限: 'Per second', 并发上限: 'Concurrency', 首批探索: 'Initial search', 追加探索: 'Extra search',
+	冷启动上限: 'Cold-start cap', 常规周期: 'Interval', 提前复测: 'Retest at', 有效期: 'Lifetime', 单轮上限: 'Per round',
+	插件单核: 'Single core', 常驻内存: 'Service RSS', 系统负载: 'System load', 单核软中断: 'Per-core soft IRQ',
+	可用内存: 'Free memory', 连接跟踪: 'Conntrack', 降速条件: 'Throttle after', 恢复等待: 'Recovery',
+	系统与业务: 'System and traffic', 分钟数据: 'Minute data', 分时汇总: 'Quarter-hour data', 每日和事件: 'Daily and events',
+	端口历史: 'Port history', 端口明细: 'Port records', 端口汇总: 'Port summary',
+	'连续 3 次预警': '3 consecutive warnings', '每级 5 分钟': '5 min per stage', '30 个自然日': '30 calendar days'
+};
+function policy(rows) {
+	if (chinese || !Array.isArray(rows)) return rows;
+	const units = { 个: '', 次: '', 秒: ' s', 分钟: ' min', 小时: ' h', 天: ' d' };
+	return rows.map(([key, value]) => [policyLabels[key] || key, policyLabels[value] ||
+		String(value).replace(/ (个|次|秒|分钟|小时|天)$/, (_, unit) => units[unit])]);
+}
+
+// Load local help only on request. Neither the endpoint nor the current URL
+// is passed to the documentation module.
+async function openHelp(event, topic) {
+	event.preventDefault();
+	event.stopPropagation();
+	const trigger = event.currentTarget;
+	const scope = trigger.closest('dialog, .n-modal, .n-drawer, #ecmp-next, #ecmp-panel');
+	// The classic toolbar may be rebuilt by a snapshot while help is open.
+	const current = () => {
+		if (trigger.isConnected) return trigger;
+		if (scope?.isConnected)
+			return Array.from(scope.querySelectorAll('[data-guide]')).find(b => b.dataset.guide === topic);
+	};
+	const dark = !!trigger.closest('#ecmp-next[data-mode="dark"], #ecmp-panel.dark');
+	try {
+		const { showHelp } = await import(L.resource('ecmp/help.js'));
+		const button = current();
+		if (button) {
+			const dialog = showHelp(button, topic, chinese, dark);
+			dialog?.addEventListener('close', () => {
+				if (!button.isConnected) current()?.focus({ preventScroll: true });
+			}, { once: true });
+		}
+	} catch {
+		window.alert(tr('本地帮助加载失败，请检查路由器连接。', 'Could not load local help. Check the router connection.'));
+	}
+}
+
+function guideButton(topic, text, context) {
+	const label = tr('帮助', 'Help') + (context ? ' · ' + context : '');
+	return button(text || '', e => openHelp(e, topic), text ? 'link' : 'icon guide', text ? '' : 'info',
+		{ 'aria-label': text || label, title: label, 'aria-haspopup': 'dialog', 'data-guide': topic });
+}
+
+function pageGuide(page, sub) {
+	if ((page === 3 && sub === 3) || (page === 4 && sub === 4)) return 'history';
+	return ['overview', 'benefits', 'manage', 'monitoring', 'settings'][page];
+}
+
+function targetGuide(live) {
+	if (live?.pause === 'probe_failures' || live?.state === 'wan_down') return 'probes';
+	if (live?.pause === 'insufficient_ports') return 'inventory';
+	if (live?.pause) return 'monitoring';
+	if (live?.conflicts > 0) return 'nat';
+	if (live?.state === 'warming' || (live?.state === 'live' && !live.available)) return 'inventory';
+	return '';
+}
+
 const paths = {
 	grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
 	bars: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
@@ -87,7 +157,7 @@ function check(label, checked, change, name = label) {
 	}), label);
 }
 
-function table(headers, rows, empty = '暂无数据') {
+function table(headers, rows, empty = tr('暂无数据', 'No data')) {
 	return h('div', 'scroll', h('table', null,
 		h('thead', null, h('tr', null, headers.map(title => h('th', { scope: 'col' }, title)))),
 		h('tbody', null, rows.length
@@ -146,7 +216,7 @@ function modal(title, body, cls = '') {
 	dialog.heading = h('h2', null, title);
 	dialog.inside = h('div', 'inside stack', body);
 	dialog.actions = h('div', 'end');
-	dialog.append(h('div', 'bar head', dialog.heading, action('close', '关闭', () => dialog.close())),
+	dialog.append(h('div', 'bar head', dialog.heading, action('close', tr('关闭', 'Close'), () => dialog.close())),
 		dialog.inside, dialog.actions);
 	dialog.addEventListener('close', () => {
 		dispose(dialog);
@@ -217,13 +287,13 @@ function lineOptions(snapshot) {
 }
 
 function reason(value) {
-	const labels = { cpu: '插件 CPU', rss: '插件内存', system_load: '系统负载', memory: '可用内存',
-		conntrack: '连接跟踪', insufficient_ports: '端口不足', probe_failures: '连续探测失败',
-		inflight: '在途探测', probe_close: '探测关闭', counters: '计数器' };
+	const labels = { manual: tr('手动', 'Manual'), cpu: tr('插件 CPU', 'Service CPU'), rss: tr('插件内存', 'Service RSS'), system_load: tr('系统负载', 'System load'), memory: tr('可用内存', 'Free memory'),
+		conntrack: tr('连接跟踪', 'Conntrack'), insufficient_ports: tr('端口不足', 'Insufficient ports'), probe_failures: tr('连续探测失败', 'Consecutive probe failures'),
+		inflight: tr('在途探测', 'Probes in flight'), probe_close: tr('探测关闭', 'Probes closed'), counters: tr('计数器', 'Counters') };
 	return labels[value] || value || '—';
 }
 
 return baseclass.extend({
-	h, icon, button, action, select, check, toggle, tabs, table, cell, pairs, notice, flag, modal, toast, patch, dispose,
+	chinese, tr, policy, openHelp, guideButton, pageGuide, targetGuide, h, icon, button, action, select, check, toggle, tabs, table, cell, pairs, notice, flag, modal, toast, patch, dispose,
 	fmt, pct, gain, diff, size, stamp, title, line, lineOptions, reason
 });

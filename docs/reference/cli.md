@@ -1,0 +1,58 @@
+# Commands and RPC
+
+These commands describe v1.0.0 and panel API 1. Keep command output local. Snapshots include endpoints and configuration metadata.
+
+## Read current status
+
+```sh
+/etc/init.d/ecmp-optimizer status
+uci changes ecmp_optimizer
+ubus call ecmp-optimizer status
+ubus call ecmp-optimizer history '{"kind":"target","limit":8}'
+ubus call luci.ecmp_optimizer snapshot
+```
+
+The final command requires the panel. The core `status` method takes no arguments and reports `offline` when its snapshot is missing or older than 10 seconds. During startup the object may be absent. Wait for [running state](../install.md#cli-configuration).
+
+Core `history` accepts `kind` (default `target`, also `resource`, `daily`, `event`), optional `target` name, exclusive `before` in Unix seconds, `offset` starting at 0 and `limit` default 32, range 1–128. Use `next` as the next offset with the same filters.
+
+## Service controls
+
+Use `/etc/init.d/ecmp-optimizer` with one action. No additional flags are needed.
+
+| Action | Effect |
+| --- | --- |
+| `status`, `enabled` | Check the process and boot setting separately. |
+| `enable`, `disable` | Change startup at boot. |
+| `start`, `stop` | Start when enabled in UCI, or stop the process. Isolation can remain. |
+| `reload` | Re-read UCI. Stop when disabled, signal the running core or start it when needed. |
+| `restart` | Rebuild the pool. New arrivals can use ordinary ports during warm-up. |
+| `withdraw` | Remove the plugin table only after shutdown. See [removal](../start/uninstall.md). |
+
+The service launches `/usr/sbin/ecmp-optimizer` without arguments. Its only positional forms are `withdraw`, `legacy-target` (legacy target history stream) and `panel` (internal JSON over standard input). The latter takes `kind` with `target`, `wan`, `from`, `to`, `port` and `action` as applicable. Kinds include `version`, `resource`, `target`, `daily`, `event`, `ports`, `timeline` and `command`. Use LuCI for state changes to retain preview and permission checks.
+
+## LuCI read methods
+
+The object `luci.ecmp_optimizer` accepts a `data` string containing one JSON object, up to 256 KiB. Empty input defaults to `{}`. Example for the most recent day with at most 8 rows:
+
+```sh
+ubus call luci.ecmp_optimizer history '{"data":"{\"kind\":\"target\",\"limit\":8}"}'
+```
+
+- `snapshot` reports compatibility, settings and current status. `history` needs `kind` set to `resource`, `target`, `daily` or `event`. Only target history accepts `bins: true`.
+- `distribution` and `decay` aggregate target data. `ports` and `timeline` require a known `target`. Only timeline takes a specific `port`, 61000–65535.
+- Use optional `target` and `wan` names where applicable. Resource data is global. `from` is inclusive, `to` exclusive. Both are Unix seconds. Defaults span 86400 seconds ending at now + 1. The range may span up to 91 days and end up to 86400 seconds ahead of the router clock.
+- `step` ranges from 0 to 86400 seconds. Resource and target minimums are 60 and 900. Other views ignore it. `offset` is 0–2000000. `limit` defaults to 128 and is capped at 512.
+
+## Privileged methods
+
+| Method | Inputs and effect |
+| --- | --- |
+| `versions` | No fields. Return up to 10 saved revisions. |
+| `restore` | `revision` and `id`. Return a draft to preview. |
+| `resolve` | `domain`. Issue a DNS lookup. |
+| `preview` | `revision` and `config`. Return normalized values, changes and a proof. |
+| `apply` | Same `revision`, normalized `config`, `token` valid for 600 seconds and `confirm: true`. Re-preview after changes. |
+| `command` | Current running `revision`, `confirm: true` and `action`. `restart` and `clear` are global. `clear` erases history. `relearn` requires `target`. `recheck` requires `target` and can specify `port` 61000–65535. |
+
+Do not share proofs or replay writes after a conflict. Reconcile pending UCI edits and verify [version compatibility](versions.md).

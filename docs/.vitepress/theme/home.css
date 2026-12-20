@@ -1,0 +1,97 @@
+.hero-field{background:linear-gradient(180deg,var(--hero),var(--surface))}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;min-height:clamp(455px,37vw,540px);padding-block:60px 48px}
+.intro{display:flex;align-items:flex-start;flex-direction:column;position:relative;z-index:1}
+.release,.subtle-link,.heading-row>a,.snapshot a{display:inline-flex;gap:6px;align-items:center;color:var(--blue);font-size:14px;font-weight:550}
+.release{color:var(--muted);gap:10px;font-size:13px;font-weight:520}
+.release span{border-radius:6px;background:var(--tint);color:var(--blue);font-weight:650;padding:3px 8px;line-height:1.45;font-variant-numeric:tabular-nums}
+.hero h1{font-weight:760;line-height:1.11;letter-spacing:-.059em;font-size:clamp(44px,4.67vw,66px);margin:23px 0 20px}
+:lang(zh) .hero h1{font-weight:740;line-height:1.22;letter-spacing:-.047em;font-size:clamp(44px,4.64vw,65px);margin:21px 0 18px}
+.hero h1 span{color:var(--blue)}
+.hero p{max-width:515px;line-height:1.72;color:var(--body);font-size:clamp(16px,1.3vw,18px);text-wrap:pretty}
+:lang(zh) .hero p{max-width:490px;line-height:1.85}
+.hero .actions{margin:26px 0 17px}
+.hero .subtle-link{font-size:14px;color:var(--muted);font-weight:460}
+.hero .subtle-link:hover,.heading-row>a:hover,.snapshot a:hover{color:var(--blue-hover);text-decoration:underline;text-underline-offset:4px}
+.snapshot,.snapshot dl,.heading-row,.community,.boundaries p,.scenarios a{display:flex;align-items:center}
+.snapshot{gap:3.5%;border-block:1px solid var(--line);padding-block:24px;font-variant-numeric:tabular-nums}
+.snapshot h2{font-size:17px;letter-spacing:-.025em;font-weight:660;line-height:1.4}
+.snapshot span,.snapshot a{font-size:13px;display:flex;padding-top:3px;align-items:center}
+.snapshot span{color:var(--muted)}
+.snapshot dl{flex:1;justify-content:space-between}
+.snapshot dl>div{display:flex;flex-direction:column-reverse;gap:3px;padding-inline:3.8% 1.6%;border-left:1px solid var(--line)}
+.snapshot dt{font-size:14px;color:var(--muted)}
+.snapshot dd{font-size:clamp(23px,2.4vw,34px);font-weight:650;letter-spacing:-.045em;line-height:1.35;white-space:nowrap}
+.snapshot dd small{font-weight:550;font-size:.62em;letter-spacing:-.025em}
+.snapshot .gain{color:var(--success)}
+.home .caveat{font-size:13px;line-height:1.65;color:var(--muted);margin-block:15px 0}
+.band,.showcase{margin-top:clamp(72px,6.6vw,106px)}
+.band h2,.showcase h2{font-size:clamp(26px,2.65vw,37px);line-height:1.28;font-weight:690;letter-spacing:-.04em}
+.heading-row{align-items:flex-end;justify-content:space-between;gap:28px;margin-bottom:28px}
+.heading-row p,.community p{font-size:16px;line-height:1.7;color:var(--muted);margin-top:10px}
+.heading-row>a{white-space:nowrap;padding-bottom:3px}
+.home .waiting{min-height:510px;border-radius:18px;background:var(--soft)}
+.showcase{padding:62px 0 0;overflow:hidden;background:linear-gradient(var(--soft),var(--tint));border-block:1px solid var(--hair)}
+.product-shot{display:block;max-width:1030px;aspect-ratio:2.06;margin:40px auto 0;overflow:hidden;border-radius:16px 16px 0 0;box-shadow:0 0 0 1px var(--line),0 16px 44px #132e5914}
+.product-shot img{vertical-align:top;width:100%;height:auto}
+.scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);column-gap:32px}
+.scenarios a{gap:18px;padding:24px 4px;border-bottom:1px solid var(--line)}
+.scenarios svg:first-child{color:var(--blue)}
+.scenarios h3{font-size:17px;font-weight:600;line-height:1.5;letter-spacing:-.02em}
+.scenarios p{font-size:14px;color:var(--muted);margin-top:5px}
+.scenarios svg:last-child{margin-left:auto;color:var(--muted)}
+.boundaries{display:grid;grid-template-columns:1fr 1fr;gap:50px;border-block:1px solid var(--line);padding-block:58px}
+.boundaries h2{font-size:26px;margin-bottom:24px}
+.boundaries p{gap:12px;align-items:flex-start;color:var(--body);font-size:16px;line-height:1.75;margin-top:12px}
+.boundaries svg{color:var(--success);margin-top:4px;width:19px;height:19px}
+.boundaries div+div svg{color:var(--muted)}
+.community{justify-content:space-between;gap:22px;margin-block:72px}
+@media(min-width:1600px){.hero{padding-block:84px 70px}.home .wrap{width:1280px}.hero p{max-width:540px}}
+@media(max-width:1140px){
+  .snapshot{gap:2%}
+  .snapshot dl>div{padding-inline:2.4% .8%}
+  .snapshot dt{font-size:13px}
+  .scenarios{column-gap:18px}
+  .scenarios a{gap:14px}
+}
+@media(max-width:960px){
+  .hero{grid-template-columns:1.05fr 1fr;gap:0;min-height:0;padding-block:45px}
+  .hero h1,:lang(zh) .hero h1{font-size:clamp(36px,4.6vw,48px)}
+  .hero p{font-size:16px}
+  .hero .network{width:106%;margin-left:-3%}
+  .snapshot{display:block}
+  .snapshot>div{display:flex;align-items:baseline;gap:12px}
+  .snapshot a{margin-left:auto}
+  .snapshot dl{margin-top:18px}
+  .snapshot dl>div:first-child{padding-left:0;border:none}
+  .snapshot dt{font-size:12px}
+  .scenarios{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .boundaries{gap:24px}
+  .community{flex-wrap:wrap}
+}
+@media(max-width:740px){
+  .hero{display:flex;flex-direction:column;padding:36px 0 26px;align-items:stretch}
+  .hero h1,:lang(zh) .hero h1{font-size:clamp(35px,9.4vw,52px);margin:18px 0 12px}
+  .hero .actions{margin:20px 0 12px}
+  .hero .network{margin:1px auto 4px;max-width:455px;width:100%}
+  .snapshot{padding-block:22px}
+  .snapshot h2{font-size:15px}
+  .snapshot span{font-size:12px}
+  .snapshot>div{flex-wrap:wrap;gap:5px 10px}
+  .snapshot a{font-size:12px}
+  .snapshot dl{display:grid;grid-template-columns:1fr 1fr;row-gap:21px}
+  .snapshot dl>div{padding:0 0 0 14px;border-width:1px}
+  .snapshot dl>div:nth-child(odd){padding:0;border:none}
+  .snapshot dd{font-size:26px}
+  .snapshot dt{font-size:13px}
+  .home .caveat{font-size:12px;line-height:1.75;margin-top:12px}
+  .band,.showcase{margin-top:54px}
+  .heading-row{align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .heading-row p,.community p,.boundaries p{font-size:15px}
+  .showcase{padding-top:36px}
+  .product-shot{margin-top:26px;aspect-ratio:1.1}
+  .scenarios,.boundaries{grid-template-columns:1fr}
+  .scenarios a{padding-block:17px}
+  .boundaries{gap:30px;padding-block:36px}
+  .boundaries h2{font-size:22px;margin-bottom:12px}
+  .community{margin-bottom:50px}
+}

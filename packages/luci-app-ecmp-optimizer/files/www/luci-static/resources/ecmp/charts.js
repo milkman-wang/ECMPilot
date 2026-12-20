@@ -2,9 +2,10 @@
 'require baseclass';
 'require ecmp.ui as widgets';
 
+const { tr } = widgets;
 const { h, button, action, modal, table, fmt } = widgets;
-const titles = ['优化收益趋势', '业务连接趋势', '线路收益对比', '延迟变化趋势',
-	'端口库存趋势', '连接质量趋势', '探测开销趋势', '资源占用趋势'];
+const titles = [tr('优化收益趋势', 'RTT gains'), tr('业务连接趋势', 'Connections'), tr('线路收益对比', 'Gains by WAN'), tr('延迟变化趋势', 'RTT over time'),
+	tr('端口库存趋势', 'Port pool'), tr('连接质量趋势', 'Connection quality'), tr('探测开销趋势', 'Probe traffic'), tr('资源占用趋势', 'Resource usage')];
 const colors = ['var(--b)', 'var(--c)', 'var(--d)', 'var(--v)'];
 const finite = Number.isFinite;
 
@@ -20,29 +21,29 @@ function trend(index, history, lines, resources) {
 	let data;
 	switch (index) {
 	case 0: case 2:
-		data = [add('业务收益', p => p.business.pct, '%', index ? 'bar' : 'line'),
-			add('探测收益', p => p.probe.pct, '%', index ? 'bar' : 'line')];
+		data = [add(tr('业务收益', 'Traffic gain'), p => p.business.pct, '%', index ? 'bar' : 'line'),
+			add(tr('探测收益', 'Probe gain'), p => p.probe.pct, '%', index ? 'bar' : 'line')];
 		break;
 	case 1:
-		data = [add('优选', 'issued', '次', 'stack'), add('回退', 'fallback', '次', 'stack'),
-			add('命中率', 'hit', '%', 'line', true)];
+		data = [add(tr('优选', 'Live'), 'issued', tr('次', 'count'), 'stack'), add(tr('回退', 'Fallback'), 'fallback', tr('次', 'count'), 'stack'),
+			add(tr('命中率', 'Hit rate'), 'hit', '%', 'line', true)];
 		break;
 	case 3:
-		data = [add('随机对照', 'control', 'ms'), add('真实优选', 'optimized', 'ms'),
-			add('独立复测', 'recheck', 'ms')];
+		data = [add(tr('随机对照', 'Random control'), 'control', 'ms'), add(tr('真实优选', 'Live traffic'), 'optimized', 'ms'),
+			add(tr('独立复测', 'Retests'), 'recheck', 'ms')];
 		break;
 	case 4:
-		data = [add('可用', 'available', '个'), add('备用', 'spare', '个'),
-			add('冷却', 'cooling', '个'), add('待复测', 'waiting', '个')];
+		data = [add(tr('可用', 'Ready'), 'available', tr('个', 'ports')), add(tr('备用', 'Spare'), 'spare', tr('个', 'ports')),
+			add(tr('冷却', 'Cooling'), 'cooling', tr('个', 'ports')), add(tr('待复测', 'Pending'), 'waiting', tr('个', 'ports'))];
 		break;
 	case 5:
-		data = [add('握手成功率', 'success'), add('命中率', 'hit')];
+		data = [add(tr('握手成功率', 'Handshake success'), 'success'), add(tr('命中率', 'Hit rate'), 'hit')];
 		break;
 	case 6:
-		data = [add('发送', p => mib(p.tx), 'MiB'), add('接收', p => mib(p.rx), 'MiB')];
+		data = [add(tr('发送', 'Sent'), p => mib(p.tx), 'MiB'), add(tr('接收', 'Received'), p => mib(p.rx), 'MiB')];
 		break;
 	case 7:
-		data = [add('插件 CPU', 'cpu'), add('内存峰值', 'rss', 'MiB', 'line', true)];
+		data = [add(tr('插件 CPU', 'Service CPU'), 'cpu'), add(tr('内存峰值', 'Peak RSS'), 'rss', 'MiB', 'line', true)];
 		break;
 	}
 	return { title: titles[index], labels: points.map(p => p.label), data };
@@ -79,7 +80,7 @@ function axis(data) {
 	if (data.every(s => s.unit === '%' && s.right)) return { lo: 0, hi: 100, unit: '%' };
 	const min = Math.min(...values), max = Math.max(...values);
 	const padding = (max - min || Math.max(1, Math.abs(max) * 0.05)) * 0.2;
-	if (['次', '个'].includes(data[0].unit)) {
+	if ([tr('次', 'count'), tr('个', 'ports')].includes(data[0].unit)) {
 		const lo = bars ? 0 : Math.max(0, Math.floor(min - padding));
 		return { lo, hi: lo + Math.max(1, Math.ceil((max - lo) / 4)) * 4, unit: data[0].unit };
 	}
@@ -89,14 +90,14 @@ function axis(data) {
 	const tick = [1, 2, 2.5, 5, 10].map(n => n * step).find(n => n >= (upper - lower) / 4) || step;
 	const lo = Math.floor(lower / tick) * tick;
 	const hi = Math.max(lo + tick, Math.ceil(upper / tick) * tick);
-	if (data.every(s => s.unit === '%' && s.name.endsWith('率')))
+	if (data.every(s => s.unit === '%' && s.name.endsWith(tr('率', 'rate'))))
 		return { lo: Math.max(0, lo), hi: Math.min(100, hi), unit: '%' };
 	return { lo, hi, unit: data[0].unit };
 }
 
 function value(s, i) {
 	const unit = s.unit === '%' ? '%' : ' ' + s.unit;
-	const digits = ['次', '个'].includes(s.unit) ? 0 : s.unit === 'MiB' ? 3 : 2;
+	const digits = [tr('次', 'count'), tr('个', 'ports')].includes(s.unit) ? 0 : s.unit === 'MiB' ? 3 : 2;
 	return fmt(s.values[i], digits, unit);
 }
 
@@ -112,7 +113,7 @@ function plotSVG(plot, spec, visible) {
 	const left = axis(visible.filter(s => !s.right));
 	const right = axis(visible.filter(s => s.right));
 	if (!left && !right) {
-		plot.replaceChildren(h('div', 'empty', '暂无有效样本'));
+		plot.replaceChildren(h('div', 'empty', tr('暂无有效样本', 'No valid samples')));
 		return null;
 	}
 	const svg = h('svg:svg', { 'aria-hidden': true, viewBox: '0 0 ' + width + ' ' + height });
@@ -184,18 +185,18 @@ function chart(spec, opts = {}) {
 	const hidden = opts.hidden || new Set();
 	const section = h('section', 'panel chart');
 	const controls = h('div', 'tools',
-		action('table', '查看数据', () => modal(title,
-			table([spec.xTitle || '时间', ...data.map(s => s.name)], labels.map((label, i) =>
+		action('table', tr('查看数据', 'Show data'), () => modal(title,
+			table([spec.xTitle || tr('时间', 'Time'), ...data.map(s => s.name)], labels.map((label, i) =>
 				[label, ...data.map(s => value(s, i))])))),
-		!opts.large && action('expand', '展开图表', () =>
-			modal('图表详情', chart(spec, { large: true, hidden: new Set(hidden) }), 'full')),
-		opts.fold && action(opts.folded ? 'right' : 'down', opts.folded ? '显示图表' : '收起图表', opts.fold));
+		!opts.large && action('expand', tr('展开图表', 'Expand chart'), () =>
+			modal(tr('图表详情', 'Chart details'), chart(spec, { large: true, hidden: new Set(hidden) }), 'full')),
+		opts.fold && action(opts.folded ? 'right' : 'down', opts.folded ? tr('显示图表', 'Show chart') : tr('收起图表', 'Hide chart'), opts.fold));
 	section.append(h('div', 'head', opts.heading || h('h2', null, title), controls));
 	if (opts.folded) return section;
 
 	const legend = h('div', 'legend');
 	const plot = h('div', { class: 'plot', tabindex: 0, role: 'group',
-		'aria-label': title + '，左右键取值' });
+		'aria-label': title + tr('，左右键取值', '. Use arrow keys to inspect values.') });
 	const tip = h('div', { class: 'tip', hidden: true, 'aria-live': 'polite' });
 	const cross = h('div', { class: 'cross', hidden: true });
 	section.append(legend, plot);

@@ -1,0 +1,107 @@
+name: Handbook
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Approved same-repository PR number for a noindex preview
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs:
+      revision: ${{ steps.source.outputs.revision }}
+    steps:
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pull_request }}
+        run: |
+          set -eu
+          revision=$GITHUB_SHA
+          if test "$GITHUB_EVENT_NAME" = workflow_dispatch; then
+            test "$GITHUB_REF" = refs/heads/main
+            [[ "$PR" =~ ^[1-9][0-9]*$ ]]
+            revision=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" \
+              --json headRefOid,isCrossRepository,reviewDecision,state,baseRefName \
+              --jq 'select(.isCrossRepository == false and .state == "OPEN" and .baseRefName == "main" and .reviewDecision == "APPROVED") | .headRefOid')
+          fi
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+  handbook:
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      DOCS_PREVIEW: ${{ github.event_name != 'push' && '1' || '0' }}
+      DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.select.outputs.revision }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm run docs:build
+      - run: npm run docs:check
+      - name: Pending translations
+        if: always()
+        run: |
+          list=docs/.vitepress/generated/translations.txt
+          if test -s "$list"; then
+            echo '### Translation review' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/- /' "$list" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  promote:
+    needs: [select, handbook]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    concurrency:
+      group: pages-${{ inputs.pull_request || 'production' }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Advance the reviewed Pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REV: ${{ needs.select.outputs.revision }}
+          PR: ${{ inputs.pull_request }}
+        run: |
+          set -eu
+          repo="repos/$GITHUB_REPOSITORY"
+          branch=docs-production
+          if test "$GITHUB_EVENT_NAME" = workflow_dispatch; then
+            [[ "$PR" =~ ^[1-9][0-9]*$ ]]
+            latest=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" \
+              --json headRefOid,isCrossRepository,reviewDecision,state,baseRefName \
+              --jq 'select(.isCrossRepository == false and .state == "OPEN" and .baseRefName == "main" and .reviewDecision == "APPROVED") | .headRefOid')
+            branch="docs-preview-$PR-${REV:0:10}"
+          else
+            latest=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          fi
+          test "$REV" = "$latest" || exit 0
+          if gh api --silent "$repo/git/ref/heads/$branch" 2>/dev/null; then
+            gh api --silent -X PATCH "$repo/git/refs/heads/$branch" -f sha="$REV" -F force=false
+          else
+            gh api --silent -X POST "$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$REV"
+          fi

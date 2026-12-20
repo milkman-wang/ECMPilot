@@ -1,0 +1,58 @@
+# 命令与接口
+
+适用于 v1.0.0 和面板 API 1。快照包含端点和配置元数据，命令输出仅在本地查看。
+
+## 读取当前状态
+
+```sh
+/etc/init.d/ecmp-optimizer status
+uci changes ecmp_optimizer
+ubus call ecmp-optimizer status
+ubus call ecmp-optimizer history '{"kind":"target","limit":8}'
+ubus call luci.ecmp_optimizer snapshot
+```
+
+最后一条命令需要安装面板。核心 `status` 无参数，快照缺失或超过 10 秒未更新时返回 `offline`。刚启动时对象可能尚未出现，按[运行状态检查](../install.md#命令行配置)等待。
+
+核心 `history` 的 `kind` 默认 `target`，也可用 `resource`、`daily`、`event`。可选 `target` 名称和不含边界的 `before` 时间戳，单位为 Unix 秒。`offset` 从 0 开始。`limit` 默认 32，范围 1–128。保持筛选条件，以 `next` 作为下一页偏移。
+
+## 控制服务
+
+在 `/etc/init.d/ecmp-optimizer` 后接一个动作，无需附加参数。
+
+| 动作 | 效果 |
+| --- | --- |
+| `status`、`enabled` | 分别检查运行状态与开机启动状态。 |
+| `enable`、`disable` | 开启或关闭开机启动。 |
+| `start`、`stop` | UCI 开启时启动，或停止进程。停止后可能保留隔离。 |
+| `reload` | 重读 UCI。已停用则停止，否则通知运行中的核心或按需启动。 |
+| `restart` | 重建库存。预热时新连接可能使用普通端口。 |
+| `withdraw` | 仅在停服后撤销专表，见[卸载](../start/uninstall.md)。 |
+
+服务以无参数方式启动 `/usr/sbin/ecmp-optimizer`。位置参数仅支持 `withdraw`、`legacy-target`（兼容旧目标历史流）和 `panel`（标准输入中的内部 JSON）。后者按需接收 `kind`、`target`、`wan`、`from`、`to`、`port`、`action`。类型包括 `version`、`resource`、`target`、`daily`、`event`、`ports`、`timeline`、`command`。变更通过 LuCI 操作以保留预览和权限检查。
+
+## 面板读取接口
+
+`luci.ecmp_optimizer` 的 `data` 为字符串，内容是一个 JSON 对象，上限 256 KiB。省略时默认 `{}`。以下查看最近一天，最多 8 条。
+
+```sh
+ubus call luci.ecmp_optimizer history '{"data":"{\"kind\":\"target\",\"limit\":8}"}'
+```
+
+- `snapshot` 返回兼容性、配置和当前状态。`history` 的 `kind` 需指定为 `resource`、`target`、`daily` 或 `event`。仅目标历史接受 `bins: true`。
+- `distribution` 和 `decay` 汇总目标数据。`ports` 和 `timeline` 要求有效 `target`。仅时间线接受指定 `port`，范围 61000–65535。
+- 视情况按 `target` 和 `wan` 名称筛选。资源数据按全局统计。`from` 含起点，`to` 不含终点，均为 Unix 秒。默认取路由器当前时间加 1 秒前的 86400 秒。跨度最多 91 天，结束时间最多超前 86400 秒。
+- `step` 为 0–86400 秒，资源和目标最低分别为 60 和 900。其他视图忽略。`offset` 为 0–2000000。`limit` 默认 128，最多 512。
+
+## 管理权限接口
+
+| 方法 | 输入与效果 |
+| --- | --- |
+| `versions` | 无参数。返回最多 10 份历史版本。 |
+| `restore` | `revision` 和 `id`。返回待预览草稿。 |
+| `resolve` | `domain`。发起 DNS 查询。 |
+| `preview` | `revision` 和 `config`。返回规范化配置、差异与凭证。 |
+| `apply` | 同一 `revision`、规范化的 `config`、有效期 600 秒的 `token` 和 `confirm: true`。变更后重新预览。 |
+| `command` | 当前运行的 `revision`、`confirm: true` 和 `action`。`restart`、`clear` 作用于全局，`clear` 会清除历史。`relearn` 要求 `target`。`recheck` 要求 `target`，可选 `port` 为 61000–65535。 |
+
+凭证不可分享。发生冲突后先处理未提交的 UCI 变更，核对[版本兼容性](versions.md)，勿重放写入请求。

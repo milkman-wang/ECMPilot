@@ -1,3 +1,4 @@
+import { tr } from './lang'
 import { computed, ref, watch } from 'vue'
 import { s, states, clone, can, isActive, lineName, wanKey, request, tick, say } from './store'
 
@@ -32,13 +33,13 @@ function portError(input, preferred, minimum = 1) {
   const max = preferred ? 65535 : 60999
   const intervals = []
   let last = min - 1
-  if (controls.test(input)) return '端口列表不能含控制字符'
+  if (controls.test(input)) return tr('端口列表不能含控制字符', 'Remove control characters')
   for (const part of input.split(',')) {
     const m = /^(\d{1,5})(?:-(\d{1,5}))?$/.exec(part.trim())
-    if (!m) return '请用英文逗号分隔端口或区间'
+    if (!m) return tr('请用英文逗号分隔端口或区间', 'Separate ports or ranges with commas')
     const first = +m[1], end = +(m[2] ?? m[1])
-    if (first < min || end > max || first > end) return '端口范围为 ' + min + '–' + max
-    if (!preferred && first <= last) return '普通端口需升序且不重叠'
+    if (first < min || end > max || first > end) return tr('端口范围为 ', 'Port range ') + min + '–' + max
+    if (!preferred && first <= last) return tr('普通端口需升序且不重叠', 'Sort ordinary ports and remove overlaps')
     intervals.push([first, end])
     last = end
   }
@@ -49,60 +50,62 @@ function portError(input, preferred, minimum = 1) {
     last = Math.max(last, end)
   }
   if (remaining >= minimum) return ''
-  return '至少保留 ' + minimum + ' 个' + (preferred ? '优选' : '普通') + '端口'
+  return preferred
+    ? tr('至少保留 ', 'Reserve at least ') + minimum + tr(' 个优选端口', ' preferred ports')
+    : tr('至少保留 1 个普通端口', 'Reserve at least 1 ordinary port')
 }
 
 const fieldLabels = {
-  name: '标识', label: '目标名称', enabled: '启用', mode: '运行方式', domain: '域名', address: '目标地址',
-  port: '目标端口', wan: '线路', device: '设备', strategy: '筛选策略', stock: '库存下限', dns: '地址策略',
-  dns_interval: '检查间隔', region: '地区', tags: '标签', note: '备注', exclude_ports: '普通端口排除',
-  exclude_preferred_ports: '优选端口排除', add: '新增', delete: '删除',
+  name: tr('标识', 'ID'), label: tr('目标名称', 'Target name'), enabled: tr('启用', 'Enabled'), mode: tr('运行方式', 'Mode'), domain: tr('域名', 'Domain'), address: tr('目标地址', 'Endpoint'),
+  port: tr('目标端口', 'Remote port'), wan: tr('线路', 'WAN'), device: tr('设备', 'Device'), strategy: tr('筛选策略', 'Selection'), stock: tr('库存下限', 'Pool floor'), dns: tr('地址策略', 'DNS policy'),
+  dns_interval: tr('检查间隔', 'Interval'), region: tr('地区', 'Region'), tags: tr('标签', 'Tags'), note: tr('备注', 'Notes'), exclude_ports: tr('普通端口排除', 'Excluded ordinary ports'),
+  exclude_preferred_ports: tr('优选端口排除', 'Excluded preferred ports'), add: tr('新增', 'Add'), delete: tr('删除', 'Delete'),
 }
-const modeLabels = { live: '优选', observe: '观察', pilot: '受控验证' }
-const dnsLabels = { notify: '变更提醒', auto: '自动更新', fixed: '固定 IP' }
-const strategyLabels = { auto: '自动', percentile: '百分位' }
+const modeLabels = { live: tr('优选', 'Live'), observe: tr('观察', 'Observe'), pilot: tr('受控验证', 'Pilot') }
+const dnsLabels = { notify: tr('变更提醒', 'Notify'), auto: tr('自动更新', 'Auto-update'), fixed: tr('固定 IP', 'Fixed IP') }
+const strategyLabels = { auto: tr('自动', 'Auto'), percentile: tr('百分位', 'Top 20%') }
 const issueLabels = {
-  changed: '地址变更', multiple: '多地址', invalid: '地址无效', failed: '解析失败',
-  conflict: '地址冲突', awaiting: '待复核', updated: '已更新',
+  changed: tr('地址变更', 'Address change'), multiple: tr('多地址', 'Multiple IPs'), invalid: tr('地址无效', 'Invalid address'), failed: tr('解析失败', 'DNS failed'),
+  conflict: tr('地址冲突', 'Address conflict'), awaiting: tr('待复核', 'Pending'), updated: tr('已更新', 'Updated'),
 }
 export function changeValue(field, value) {
   if (value == null || value === '') return '—'
-  if (typeof value === 'boolean') return value ? '是' : '否'
+  if (typeof value === 'boolean') return value ? tr('是', 'Yes') : tr('否', 'No')
   if (Array.isArray(value)) return value.join('、') || '—'
-  if (field === 'stock' && !value) return '继承'
-  if (field === 'dns_interval') return value + ' 分钟'
+  if (field === 'stock' && !value) return tr('继承', 'Inherit')
+  if (field === 'dns_interval') return value + tr(' 分钟', ' min')
   const options = { mode: modeLabels, dns: dnsLabels, strategy: strategyLabels }
   return options[field]?.[value] || String(value)
 }
 
 export function changeDetail(change) {
   const { target, field, before, after } = change
-  const title = (target === 'main' ? '全局设置' : target) + ' · ' + (fieldLabels[field] || field)
+  const title = (target === 'main' ? tr('全局设置', 'Settings') : target) + ' · ' + (fieldLabels[field] || field)
   const value = field === 'add' ? after : field === 'delete' ? before : null
   const items = value
     ? Object.entries(value)
         .filter(([k, v]) => k !== 'name' && v !== '' && v != null && (!Array.isArray(v) || v.length))
         .map(([k, v]) => [fieldLabels[k] || k, changeValue(k, v)])
-    : [['当前', changeValue(field, before)], ['待应用', changeValue(field, after)]]
+    : [[tr('当前', 'Current'), changeValue(field, before)], [tr('待应用', 'Pending'), changeValue(field, after)]]
   return { title, items }
 }
 
 function validateTarget(t, targets, previous) {
   const errors = {}
-  if (!t.wan || !t.device) errors.wan = '请选择出口线路'
-  if (t.domain && !goodDomain(t.domain)) errors.domain = '请输入有效域名'
-  if (!t.domain && t.dns !== 'fixed') errors.domain = '请填写域名或选择固定 IP'
-  if ((t.dns === 'fixed' || t.address) && !goodIP(t.address)) errors.address = '请填写有效公网 IPv4'
-  if (!Number.isInteger(t.port) || t.port < 1 || t.port > 65535) errors.port = '端口范围为 1–65535'
+  if (!t.wan || !t.device) errors.wan = tr('请选择出口线路', 'Select a WAN')
+  if (t.domain && !goodDomain(t.domain)) errors.domain = tr('请输入有效域名', 'Enter a valid domain')
+  if (!t.domain && t.dns !== 'fixed') errors.domain = tr('请填写域名或选择固定 IP', 'Enter a domain or select Fixed IP')
+  if ((t.dns === 'fixed' || t.address) && !goodIP(t.address)) errors.address = tr('请填写有效公网 IPv4', 'Enter a public IPv4 address')
+  if (!Number.isInteger(t.port) || t.port < 1 || t.port > 65535) errors.port = tr('端口范围为 1–65535', 'Port range 1–65535')
   const omit = portError(t.exclude_ports, false)
   if (omit) errors.exclude_ports = omit
   if (targets.some((x) => x !== previous && x.device === t.device && x.port === t.port &&
     (t.address ? x.address === t.address : !x.address && t.domain && x.domain === t.domain)))
-    errors.port = '同一出口的目标和端口重复'
+    errors.port = tr('同一出口的目标和端口重复', 'Duplicate endpoint on this WAN')
   for (const [key, limit] of Object.entries({ label: 64, region: 32, note: 256 }))
-    if (!validText(t[key], limit)) errors[key] = '限 ' + limit + ' 字且不含控制字符'
+    if (!validText(t[key], limit)) errors[key] = tr('限 ', 'Max ') + limit + tr(' 字且不含控制字符', ' characters without control characters')
   if (t.tags.length > 16 || t.tags.some((tag) => !tag.trim() || !validText(tag, 24)))
-    errors.tags = '最多 16 个标签，每项 24 字'
+    errors.tags = tr('最多 16 个标签，每项 24 字', 'Up to 16 tags, 24 characters each')
   return errors
 }
 
@@ -126,8 +129,8 @@ export const editorDirty = computed(() => !!s.editor && JSON.stringify(s.editor)
 let stopEditor
 let lookupId = 0
 
-const modeState = (mode) => mode === 'pilot' ? '验证' : modeLabels[mode] || '优选'
-export const stateOptions = computed(() => s.editor?.raw.mode === 'pilot' ? [...states, '验证'] : states)
+const modeState = (mode) => mode === 'pilot' ? tr('验证', 'Pilot') : modeLabels[mode] || tr('优选', 'Live')
+export const stateOptions = computed(() => s.editor?.raw.mode === 'pilot' ? [...states, tr('验证', 'Pilot')] : states)
 export const lineOptions = computed(() => {
   const list = (s.snapshot.wans || []).map((w) => ({
     value: lineName(w.wan), label: lineName(w.wan) + ' · ' + w.device,
@@ -140,7 +143,7 @@ export const lineOptions = computed(() => {
 
 function mainView(main) {
   return {
-    service: main.enabled ? '启用' : '停用',
+    service: main.enabled ? tr('启用', 'Enabled') : tr('停用', 'Disabled'),
     stock: String(main.stock ?? ''),
     dns: String(main.dns_interval ?? ''),
     exclude: main.exclude_preferred_ports || '',
@@ -149,7 +152,7 @@ function mainView(main) {
 
 function rawMain(view) {
   return {
-    enabled: view.service === '启用',
+    enabled: view.service === tr('启用', 'Enabled'),
     stock: +view.stock,
     dns_interval: +view.dns,
     exclude_preferred_ports: view.exclude.trim(),
@@ -160,7 +163,7 @@ function targetView(raw, id = raw.name || '@' + ++nextId) {
   return {
     raw, id, name: raw.label || raw.name || raw.domain || raw.address,
     wan: lineName(raw.wan), domain: raw.domain || '', port: raw.port, ip: raw.address || '',
-    state: raw.enabled ? modeState(raw.mode) : '停用',
+    state: raw.enabled ? modeState(raw.mode) : tr('停用', 'Disabled'),
     dns: dnsLabels[raw.dns] || '—',
     method: strategyLabels[raw.strategy] || '—', stock: raw.stock ?? 0,
     omit: raw.exclude_ports || '', region: raw.region || '', note: raw.note || '',
@@ -278,11 +281,11 @@ export function syncConfig(snapshot, initial = false) {
 
 function guard(feature = 'manage') {
   if (s.conflict || baseRevision !== s.snapshot.revision) {
-    say('配置已变更，请核对草稿')
+    say(tr('配置已变更，请核对草稿', 'Configuration changed. Review draft.'))
     return false
   }
   if (can(feature)) return true
-  say(s.snapshot.pending ? '存在未提交配置' : '当前仅可查看')
+  say(s.snapshot.pending ? tr('存在未提交配置', 'Pending changes') : tr('当前仅可查看', 'Read only'))
   return false
 }
 
@@ -294,7 +297,7 @@ function persist() {
     persisted = text
     return true
   } catch {
-    say('草稿仅保留在当前页面')
+    say(tr('草稿仅保留在当前页面', 'Draft kept in this page only'))
     return false
   }
 }
@@ -307,25 +310,25 @@ export function saveDraft(silent = false) {
     say(excludeError.value)
     return false
   }
-  if (persist() && !silent) say(changes.value.length ? '已保存草稿' : '没有新更改')
+  if (persist() && !silent) say(changes.value.length ? tr('已保存草稿', 'Draft saved') : tr('没有新更改', 'No changes'))
   return true
 }
 
 export function beforeSwitch() {
   if (s.busy) {
-    say('操作进行中，请稍候')
+    say(tr('操作进行中，请稍候', 'Operation in progress'))
     return false
   }
   const dirty = s.inputDirty || editorDirty.value || serialized() !== persisted
-  return !dirty || window.confirm('放弃未保存的输入？')
+  return !dirty || window.confirm(tr('放弃未保存的输入？', 'Discard unsaved input?'))
 }
 
 export function resetDraft() {
-  if (!s.busy && (changes.value.length || s.conflict)) s.modal = '重置草稿'
+  if (!s.busy && (changes.value.length || s.conflict)) s.modal = tr('重置草稿', 'Reset draft')
 }
 
 export function discardDraft() {
-  if (s.busy || s.modal !== '重置草稿' || !s.settings.service) return
+  if (s.busy || s.modal !== tr('重置草稿', 'Reset draft') || !s.settings.service) return
   loadDraft({ main: rawMain(s.settings), targets: s.saved.map((t) => t.raw) }, latestRevision)
   persist()
   dismiss()
@@ -344,7 +347,7 @@ function showErrors(errors) {
 export function edit(target) {
   if (!guard()) return
   const row = target && s.draft.find((t) => t.id === target.id)
-  if (target && !row) return say('目标已移出草稿')
+  if (target && !row) return say(tr('目标已移出草稿', 'Target removed from draft'))
   stopEditor?.()
   const raw = row ? clone(row.raw) : blank(defaultLine())
   s.fromDetail = s.drawer && s.id === row?.id
@@ -387,8 +390,8 @@ function formTarget(t) {
     ...raw, wan, device, port: t.port, stock: t.stock, tags, label: t.name.trim(),
     domain: domainOf(t.domain), address: t.ip.trim(), region: t.region.trim(),
     note: t.note.trim(), exclude_ports: t.omit.trim(),
-    enabled: t.state !== '停用',
-    mode: t.state === '停用' ? raw.mode : t.state === '验证' ? 'pilot' : t.state === '观察' ? 'observe' : 'live',
+    enabled: t.state !== tr('停用', 'Disabled'),
+    mode: t.state === tr('停用', 'Disabled') ? raw.mode : t.state === tr('验证', 'Pilot') ? 'pilot' : t.state === tr('观察', 'Observe') ? 'observe' : 'live',
     strategy: t.method === strategyLabels.percentile ? 'percentile' : 'auto',
     dns: Object.keys(dnsLabels).find((k) => dnsLabels[k] === t.dns),
   }
@@ -399,7 +402,7 @@ export function saveEditor() {
   const t = formTarget(s.editor)
   const i = s.draft.findIndex((v) => v.id === s.editor.id)
   const errors = validateTarget(t, draftConfig.value.targets, s.draft[i]?.raw)
-  if (t.stock && portError(s.conf.exclude, true, t.stock)) errors.stock = '可用优选端口不足'
+  if (t.stock && portError(s.conf.exclude, true, t.stock)) errors.stock = tr('可用优选端口不足', 'Too few preferred ports')
   showErrors(errors)
   if (Object.keys(errors).length) return false
   const row = targetView(t, s.editor.id)
@@ -418,7 +421,7 @@ export function importRows(text, wan) {
     if (!raw) return
     const match = /^([a-z0-9.-]+)(?::(\d+))?(?:@([\d.]+))?$/i.exec(raw)
     if (!match || (goodIP(match[1]) && match[3])) {
-      rows.push({ index: i + 1, raw, error: '格式错误' })
+      rows.push({ index: i + 1, raw, error: tr('格式错误', 'Invalid format') })
       return
     }
     const [, host, port, fixed] = match
@@ -451,9 +454,9 @@ export function dnsRecord(row) {
   if (source && lookupKey(row.raw) === lookupKey(source.raw)) return s.snapshot.dns?.[row.id]
 }
 export function dnsStatus(row) {
-  if (row.raw.dns === 'fixed') return '已固定'
+  if (row.raw.dns === 'fixed') return tr('已固定', 'Pinned')
   const result = dnsRecord(row)
-  return issueLabels[result?.issue] || (result?.matches ? '一致' : '待检查')
+  return issueLabels[result?.issue] || (result?.matches ? tr('一致', 'Matched') : tr('待检查', 'Not checked'))
 }
 
 function cancelLookup() {
@@ -474,7 +477,7 @@ function choices(row, addresses) {
 export function openAddress(row) {
   const record = dnsRecord(row)
   addressSelection.value = { row, choices: choices(row, record?.addresses), at: record?.at }
-  s.modal = '地址变更'
+  s.modal = tr('地址变更', 'Address change')
 }
 
 async function lookup(row) {
@@ -485,16 +488,16 @@ async function lookup(row) {
     if (editor) editorErrors.value.domain = message
     else addressSelection.value.error = message
   }
-  if (!goodDomain(domain)) return fail('请输入有效域名')
+  if (!goodDomain(domain)) return fail(tr('请输入有效域名', 'Enter a valid domain'))
   const id = ++lookupId
   resolving.value = true
   try {
     const result = await request('resolve', { domain })
     if (!isActive() || id !== lookupId || !guard('dns') || domain !== domainOf(row.domain)) return
     const values = choices(row, result.addresses)
-    if (!values.length) return fail('暂无有效解析结果')
+    if (!values.length) return fail(tr('暂无有效解析结果', 'No valid addresses'))
     addressSelection.value = { row, choices: values }
-    if (editor) s.modal = '选择地址'
+    if (editor) s.modal = tr('选择地址', 'Select IP')
   } catch (e) {
     if (isActive() && id === lookupId) fail(e.message)
   } finally {
@@ -531,7 +534,7 @@ export const problem = ref('')
 
 export function dismiss() {
   if (s.busy) return
-  if (s.modal === '批量导入') s.inputDirty = false
+  if (s.modal === tr('批量导入', 'Import')) s.inputDirty = false
   cancelLookup()
   preview.value = action.value = null
   problem.value = ''
@@ -551,7 +554,7 @@ function reportError(error) {
     s.sub = index === 'exclude_preferred_ports' ? 2 : 0
   }
   problem.value = error.message
-  s.modal = '操作失败'
+  s.modal = tr('操作失败', 'Action failed')
 }
 
 // Keep write actions serialized across preview, confirmation and the forced readback.
@@ -563,7 +566,7 @@ async function invoke(method, data) {
     const result = await request(method, data)
     if (!isActive()) return
     if (method === 'apply' || method === 'command') {
-      if (!result.ok) throw new Error('操作未完成')
+      if (!result.ok) throw new Error(tr('操作未完成', 'Action incomplete'))
       if (applying) {
         setBase(data.config)
         loadDraft(data.config, latestRevision)
@@ -594,69 +597,69 @@ async function invoke(method, data) {
 
 export async function review() {
   if (!saveDraft(true)) return
-  if (!changes.value.length) return say('没有新更改')
+  if (!changes.value.length) return say(tr('没有新更改', 'No changes'))
   const revision = baseRevision
   const config = clone(draftConfig.value)
   const result = await invoke('preview', { revision, config })
   if (!result || !guard() || revision !== baseRevision) return
   if (!result.token || !validConfig(result.config) || !Array.isArray(result.changes))
-    return say('预览结果不完整')
-  if (!same(config, draftConfig.value)) return say('草稿已更新，请重新预览')
-  if (!result.changes.length) return say('没有新更改')
+    return say(tr('预览结果不完整', 'Incomplete preview'))
+  if (!same(config, draftConfig.value)) return say(tr('草稿已更新，请重新预览', 'Draft changed. Review again.'))
+  if (!result.changes.length) return say(tr('没有新更改', 'No changes'))
   preview.value = { ...result, revision, input: config }
-  s.modal = '变更预览'
+  s.modal = tr('变更预览', 'Review changes')
 }
 
 export const applyDraft = review
 
 export async function confirmApply() {
   const item = preview.value
-  if (!item || !guard() || item.revision !== baseRevision || s.modal !== '变更预览') return
+  if (!item || !guard() || item.revision !== baseRevision || s.modal !== tr('变更预览', 'Review changes')) return
   if (!same(item.input, draftConfig.value)) {
     dismiss()
-    return say('草稿已更新，请重新预览')
+    return say(tr('草稿已更新，请重新预览', 'Draft changed. Review again.'))
   }
   const result = await invoke('apply', {
     revision: item.revision, config: item.config, token: item.token, confirm: true,
   })
   if (result) {
     dismiss()
-    say('配置已应用')
+    say(tr('配置已应用', 'Applied'))
   }
 }
 
 export async function openVersions() {
   if (!guard()) return
   s.versions = []
-  s.modal = '历史配置'
+  s.modal = tr('历史配置', 'Saved versions')
   const result = await invoke('versions', {})
-  if (result && s.modal === '历史配置') {
-    if (!Array.isArray(result.rows)) return reportError(new Error('历史配置无效'))
+  if (result && s.modal === tr('历史配置', 'Saved versions')) {
+    if (!Array.isArray(result.rows)) return reportError(new Error(tr('历史配置无效', 'Saved version is invalid')))
     s.versions = result.rows.slice(0, 10)
   }
 }
 
 export async function restoreVersion(row) {
-  if (!guard() || changes.value.length || s.modal !== '历史配置') return
+  if (!guard() || changes.value.length || s.modal !== tr('历史配置', 'Saved versions')) return
   const revision = baseRevision
   const result = await invoke('restore', { id: row.id, revision })
   if (!result || !guard() || revision !== baseRevision || changes.value.length) return
-  if (!validConfig(result.config)) return reportError(new Error('配置版本无效'))
+  if (!validConfig(result.config)) return reportError(new Error(tr('配置版本无效', 'Invalid version')))
   loadDraft(result.config, revision)
   dismiss()
   await review()
 }
 
-const commandCodes = { 复测: 'recheck', 重学: 'relearn', 重启: 'restart', 清空历史: 'clear' }
+const commandCodes = { [tr('复测', 'Retest')]: 'recheck', [tr('重学', 'Relearn')]: 'relearn', [tr('重启', 'Restart')]: 'restart', [tr('清空历史', 'Clear history')]: 'clear' }
 const explanations = {
-  复测: '按现有探测预算提交复测。',
-  重学: '清除学习结果，重新探索。',
-  重启: '重启服务，期间暂停优选。',
-  清空历史: '永久删除系统、业务和端口历史。',
-  优选: '持续优选，低收益时保留。',
-  观察: '保留探测和隔离，暂停发放优选端口。',
-  停用: '停止探测和隔离，新连接恢复原 NAT。',
-  删除: '移除目标并解除隔离。',
+  [tr('复测', 'Retest')]: tr('按现有探测预算提交复测。', 'Retest within the current probe budget.'),
+  [tr('重学', 'Relearn')]: tr('清除学习结果，重新探索。', 'Clear learned results and restart discovery.'),
+  [tr('重启', 'Restart')]: tr('重启服务，期间暂停优选。', 'Selection pauses during the restart.'),
+  [tr('清空历史', 'Clear history')]: tr('永久删除系统、业务和端口历史。', 'Permanently delete service, traffic and port history.'),
+  [tr('优选', 'Live')]: tr('持续优选，低收益时保留。', 'Keep selecting even when gains are small.'),
+  [tr('观察', 'Observe')]: tr('保留探测和隔离，暂停发放优选端口。', 'Keep probing and port isolation. Pause selection.'),
+  [tr('停用', 'Disabled')]: tr('停止探测和隔离，新连接恢复原 NAT。', 'Stop probing and isolation. Restore normal NAT for new connections.'),
+  [tr('删除', 'Delete')]: tr('移除目标并解除隔离。', 'Remove target and stop isolation.'),
 }
 
 export function canCommand(id) {
@@ -680,31 +683,31 @@ function commandIdentity(id) {
 export function command(label, id, port) {
   if (!canCommand(id) || !commandCodes[label]) return
   const row = s.saved.find((t) => t.id === id)
-  if ((label === '重学' || label === '复测') !== !!row) return
+  if ((label === tr('重学', 'Relearn') || label === tr('复测', 'Retest')) !== !!row) return
   action.value = {
-    label, explanation: explanations[label], name: row?.name || '全部目标', id, port,
-    identity: commandIdentity(id), revision: baseRevision, final: label === '复测',
+    label, explanation: explanations[label], name: row?.name || tr('全部目标', 'All targets'), id, port,
+    identity: commandIdentity(id), revision: baseRevision, final: label === tr('复测', 'Retest'),
   }
-  s.modal = '确认操作'
+  s.modal = tr('确认操作', 'Confirm action')
 }
 
 export function stage(label, ids) {
-  if (!guard() || !ids.length || !['优选', '观察', '停用', '删除'].includes(label)) return
+  if (!guard() || !ids.length || ![tr('优选', 'Live'), tr('观察', 'Observe'), tr('停用', 'Disabled'), tr('删除', 'Delete')].includes(label)) return
   const rows = s.draft.filter((t) => ids.includes(t.id))
-  if (rows.length !== ids.length) return say('部分目标已移出草稿')
+  if (rows.length !== ids.length) return say(tr('部分目标已移出草稿', 'Some targets have left the draft'))
   action.value = {
     label, explanation: explanations[label], name: rows.map((t) => t.name).join('、'),
     ids: [...ids], revision: baseRevision,
   }
-  s.modal = '确认操作'
+  s.modal = tr('确认操作', 'Confirm action')
 }
 
 function stageChanges({ label, ids }) {
-  if (label === '删除') s.draft = s.draft.filter((t) => !ids.includes(t.id))
+  if (label === tr('删除', 'Delete')) s.draft = s.draft.filter((t) => !ids.includes(t.id))
   else s.draft = s.draft.map((t) => {
     if (!ids.includes(t.id)) return t
-    const raw = { ...t.raw, enabled: label !== '停用' }
-    if (raw.enabled) raw.mode = label === '观察' ? 'observe' : 'live'
+    const raw = { ...t.raw, enabled: label !== tr('停用', 'Disabled') }
+    if (raw.enabled) raw.mode = label === tr('观察', 'Observe') ? 'observe' : 'live'
     return targetView(raw, t.id)
   })
   s.selected = []
@@ -720,11 +723,11 @@ export async function execute() {
   const { id, port, label, revision } = current
   if (!canCommand(id) || commandIdentity(id) !== current.identity) {
     dismiss()
-    return say('目标或线路已变更，请重新选择')
+    return say(tr('目标或线路已变更，请重新选择', 'Target or WAN changed. Select again.'))
   }
   if (!current.final) {
     current.final = true
-    s.modal = '确认' + label
+    s.modal = tr('确认', 'Confirm ') + label
     return
   }
   const args = { action: commandCodes[label], revision, confirm: true }
@@ -733,6 +736,6 @@ export async function execute() {
   const result = await invoke('command', args)
   if (result) {
     dismiss()
-    say('已提交' + label)
+    say(tr('已提交', 'Submitted · ') + label)
   }
 }

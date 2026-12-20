@@ -8,7 +8,7 @@
   <a href="docs/zh/compatibility.md"><img src="https://img.shields.io/badge/OpenWrt%20%2B%20ImmortalWrt-24.10%20%7C%2025.12-008674" alt="OpenWrt 与 ImmortalWrt 24.10 和 25.12"></a>
 </p>
 
-[English](README.md) · [安装](docs/zh/install.md) · [配置](docs/zh/configuration.md) · [实测结果](docs/zh/results.md) · [下载](https://github.com/nxtrace/ECMPilot/releases/latest)
+[English](README.md) · [官网与手册](https://ecmpilot.nxtrace.org/zh/) · [安装](docs/zh/install.md) · [配置](docs/zh/configuration.md) · [实测结果](docs/zh/results.md) · [下载](https://github.com/nxtrace/ECMPilot/releases/latest)
 
 同一个服务，换个 TCP 源端口，握手延迟可能相差数毫秒。一条长连接可能把这个差异延续几个小时。在使用五元组进行等价多路径分配（ECMP）的网络上，ECMPilot 通过真实 TCP 握手发现并复测较快的源端口，留给后续新连接使用。
 
@@ -16,11 +16,9 @@
 
 **[下载 x86_64 套件](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0)** · [核对设备](docs/zh/compatibility.md) · [首次优选](docs/zh/install.md#首次优选)
 
-[![运行概览、收益趋势和连接趋势](docs/assets/screen/next-desktop.png)](docs/assets/screen/next-desktop.png)
-
-*界面使用虚构数据。* [手机](docs/assets/screen/next-phone.png) · [深色](docs/assets/screen/next-dark.png) · [端口明细](docs/assets/screen/next-ports.png) · [经典版](docs/assets/screen/classic-desktop.png)
-
 ## 适用场景
+
+一条北京至法兰克福的隧道曾在 129 与 140 毫秒附近出现两档 RTT。最初的实验直接复用获胜的连接。路由器插件复用经过筛选的源端口，作用于下一次新建。两类结果见[研究起点](docs/zh/guide/origin.md)。
 
 适合有权定期探测的固定 TCP 服务，例如跨地域 RPC、远程接入网关和长连接隧道。服务端需要允许周期性建立 TCP 连接并在不发送应用数据的情况下关闭。
 
@@ -34,7 +32,13 @@
 
 观察时段较短，对照来自随机 TCP 探测。不同网络上的结果会有差异。[样本量、计算方法与局限](docs/zh/results.md)
 
+[![运行概览、收益趋势和连接趋势](docs/assets/guide/zh/overview.png)](docs/assets/guide/zh/overview.png)
+
+*双语帮助更新版使用演示数据。* [手机](docs/assets/screen/next-phone.png) · [深色](docs/assets/guide/zh/overview-dark.png) · [端口明细](docs/assets/guide/zh/ports.png) · [经典版](docs/assets/guide/zh/classic.png)
+
 ## 安装
+
+[选定业务](docs/zh/start/prepare.md) → [验签安装](docs/zh/install.md) → [添加目标](docs/zh/start/first-target.md) → [新建连接并验证](docs/zh/start/verify.md) → [排查未命中](docs/zh/troubleshooting/hits.md)
 
 | 组件 | 内容 |
 | --- | --- |

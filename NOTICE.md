@@ -11,6 +11,10 @@ ECMPilot's original code, build scripts and documentation are free software unde
 - The registry identifies vdirs 0.1.8 as MIT and names 07akioni as author. The published archive lacks a separate dated license file. The [supplement](packages/luci-app-ecmp-optimizer-next/notices/vdirs-MIT.txt) records that attribution and the standard MIT grant and disclaimer.
 - The [lockfile](packages/luci-app-ecmp-optimizer-next/package-lock.json) records exact versions and integrity digests. Build-only dependencies retain their own terms. The native esbuild executable, Go toolchain, apk-tools, usign and the router firmware are external tools or system components. They are not included in the installed application.
 
+## Website
+
+The handbook builds separately from the OpenWrt packages using the [site lockfile](package-lock.json). Its [dependency notices](https://ecmpilot.nxtrace.org/assets/dependencies.md) cover the bundled site code. The GitHub mark is used to identify a link to GitHub. The independent LuCI update includes a corresponding source archive with the panel revision in its name.
+
 ## Obtaining and redistributing source
 
 Every binary release provides `ECMPilot-v<version>-source.tar.gz` beside the packages. It contains the preferred editable project sources, both user interfaces, package scripts, notices, lockfile and exact npm library distributions. The repository's automatically generated source snapshots omit the additional npm archives. [Build and installation information](docs/build.md) explains how to create a working pair with your own signing keys. Any project release key is replaceable during installation.

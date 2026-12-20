@@ -1,0 +1,17 @@
+# Replace all example values before enabling. Keep existing routing policies.
+config service 'main'
+	option enabled '0'
+	option mode 'observe'
+	option stock '32'
+	option dns_interval '30'
+	option resolver '127.0.0.1:53'
+
+config target 'remote'
+	option enabled '0'
+	option wan 'wan'
+	option device 'pppoe-wan'
+	option address '192.0.2.32'
+	option port '1194'
+	option mode 'observe'
+	option strategy 'auto'
+	option dns 'fixed'

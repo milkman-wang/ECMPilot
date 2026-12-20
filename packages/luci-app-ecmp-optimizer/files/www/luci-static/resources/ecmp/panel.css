@@ -427,7 +427,16 @@ body:has(#ecmp-panel dialog[open]) { overflow: hidden; }
 #ecmp-panel .kpi .count { margin-inline-start: .45em; font-variant-numeric: tabular-nums; }
 
 #ecmp-panel .lookup { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: start; }
-#ecmp-panel .lookup button { margin-top: 25px; min-height: 37px; }
+#ecmp-panel .lookup > button { margin-top: 29px; min-height: 37px; }
 @media (max-width: 700px) {
-	#ecmp-panel .lookup button { min-height: 44px; }
+	#ecmp-panel .lookup > button { margin-top: 49px; min-height: 44px; }
+}
+
+#ecmp-panel .ep-title [data-guide] { color:#d9e9ff; }
+#ecmp-panel .field-label { display:flex; align-items:center; gap:3px; }
+#ecmp-panel .field-label .guide { min-width:24px; min-height:24px; width:24px; padding:0; }
+#ecmp-panel .field-label .i { width:14px; height:14px; }
+#ecmp-panel .field-label label { color:inherit; font:inherit; }
+@media (max-width:700px) {
+	#ecmp-panel .field-label .guide { width:44px; height:44px; }
 }

@@ -1,0 +1,60 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { Check, Copy, Download, FileText } from '@lucide/vue'
+import { tasks } from '../../../../tools/docs/tasks.mjs'
+import { copyText } from '../copy.js'
+const props = defineProps({ zh:Boolean })
+const selected = ref('overview')
+const done = ref('')
+const href = computed(() => (props.zh ? '/zh/' : '/en/') + 'ai/' + selected.value + '.txt')
+const prompt = computed(() => tasks[selected.value][props.zh ? 3 : 2])
+async function copy(what) {
+  const url = href.value
+  try {
+    let text = prompt.value
+    if (what === 'pack') {
+      const response = await fetch(url, { referrerPolicy: 'no-referrer' })
+      if (!response.ok || !response.headers.get('content-type')?.includes('text/plain')) throw Error()
+      text = await response.text()
+    }
+    if (url !== href.value) return
+    await copyText(text)
+    done.value = what
+  } catch { done.value = 'error' }
+}
+</script>
+<template>
+  <section class="pack" :aria-label="zh?'专题资料':'Topic packs'">
+    <div class="choices">
+      <button v-for="(pair,key) in tasks" :key="key" :aria-pressed="selected===key" @click="selected=key; done=''">
+        {{pair[zh?1:0]}}
+      </button>
+    </div>
+    <div class="prompt">
+      <span><FileText :size="15"/>{{ selected }}.txt</span>
+      <p>{{prompt}}</p>
+      <div class="controls">
+        <button class="primary" @click="copy('pack')"><Copy :size="16"/>{{zh?'复制整包':'Copy pack'}}</button>
+        <button class="secondary" @click="copy('task')">{{ zh?'复制任务':'Copy task' }}</button>
+        <a class="secondary" :href="href" download><Download :size="16"/>{{zh?'下载':'Download'}}</a>
+      </div>
+      <div role="status" v-if="done">
+        <template v-if="done==='error'">{{zh?'复制失败，请下载文本':'Copy failed. Download the file instead.'}}</template>
+        <template v-else><Check :size="16"/>{{done==='task' ? (zh?'已复制任务':'Task copied') : (zh?'已复制整包':'Pack copied')}}</template>
+      </div>
+    </div>
+  </section>
+</template>
+<style scoped>
+.pack{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(140px,30%) 1fr;gap:14px}
+.choices{display:grid;gap:3px}
+.choices button{border-radius:8px;font-size:14px;padding:9px 13px;text-align:left;line-height:1.5;color:var(--muted)}
+.choices button[aria-pressed=true],.choices button:hover{color:var(--blue);background:var(--surface)}
+.choices button[aria-pressed=true]{font-weight:650;box-shadow:inset 3px 0 var(--blue)}
+.prompt{border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:clamp(16px,3vw,28px);display:flex;flex-direction:column;justify-content:center;gap:18px;line-height:1.75;font-size:16px;overflow-wrap:anywhere}
+.prompt span,.prompt [role=status],.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.prompt span{font-family:ui-monospace,monospace;color:var(--muted)}
+.prompt [role=status]{color:var(--blue)}
+.controls :is(button,a){font-size:13px;min-height:40px;padding-inline:12px}
+@media(max-width:720px){.pack{grid-template-columns:1fr;padding:10px;gap:10px}.choices{grid-template-columns:1fr 1fr}.choices button{padding-inline:8px}.controls{gap:6px}.controls :is(button,a){padding-inline:9px}}
+</style>

@@ -4,6 +4,10 @@
 
 The first release targets IPv4 TCP on Linux 6.6 or later with fw4, Conntrack and nftables NAT. Check the firmware release and `DISTRIB_ARCH` in `/etc/openwrt_release`. The release kit accepts only its named architecture and the two release families below.
 
+<!-- interactive -->
+
+**Evidence levels** distinguish verified combinations, build-only artifacts, community reports and unverified platforms. Unsupported combinations fall outside the installer. A build or community report alone cannot establish device compatibility. Only x86_64 is published. Candidates for four ARM64 variants ran in QEMU on each of the four versions below. Physical devices remain unverified.
+
 ## Supported x86_64 families
 
 | System | Verified release | Kernel | Format | GUI installation |
@@ -15,11 +19,11 @@ The first release targets IPv4 TCP on Linux 6.6 or later with fw4, Conntrack and
 
 All four systems booted as 512 MiB x86_64 virtual machines. Checks covered standalone operation, the package pair, API and version detection, TCP measurement, local and forwarded flows, ordinary fallback and nonmatching traffic. Other patch releases can have different feeds or kernel modules.
 
-An isolated network added two delay classes by source-port parity. Each system completed 96 valid initial measurements. Across 196 matching connections after warm-up, all 130 preferred allocations reached the faster class. The other 66 took the ordinary range after the small pool ran out. Eight persistent streams continued across restart, package upgrade, downgrade and removal. A lower internal revision tested downgrade and the write guard for mismatched package versions.
+An isolated network added two delay classes by source-port parity. Each system completed 96 valid initial measurements. Across 196 matching connections after warm-up, all 130 preferred allocations reached the faster class. The other 66 took the ordinary range after the small pool ran out. The 8 persistent streams continued across restart, package upgrade, downgrade and removal. A lower internal revision tested downgrade and the write guard for mismatched package versions.
 
-Both 25.12 systems also upgraded in place from the original signed `ecmp-optimizer 0.2.0-r1` and `luci-app-ecmp-optimizer 0.2.0-r7` packages and rolled back. The fixtures used synthetic services and site files. UCI, resolver and exclusion settings, history, saved configuration versions and system trust stores survived. Four additional streams stayed connected. A port edit retained the fixed DNS policy for an inherited domain. The core rebuilds its port pool on restart.
+Both 25.12 systems also upgraded in place from the original signed `ecmp-optimizer 0.2.0-r1` and `luci-app-ecmp-optimizer 0.2.0-r7` packages and rolled back. The fixtures used synthetic services and site files. UCI, resolver and exclusion settings, history, saved configuration versions and system trust stores survived. Another 4 streams stayed connected. A port edit retained the fixed DNS policy for an inherited domain. The core rebuilds its port pool on restart.
 
-Both OpenWrt releases exercised real LuCI navigation, view switching, existing preference and draft keys, applying changes and read-only access. The dashboards use Simplified Chinese. An earlier candidate with the same routing and protection logic also exercised a static gateway, DHCP address replacement, PPPoE with a test concentrator and load protection on OpenWrt 25.12.7. Hardware offload, vendor forks and individual physical routers require separate verification.
+Both OpenWrt releases exercised real LuCI navigation, view switching, existing preference and draft keys, applying changes and read-only access. Both original v1.0.0 dashboards use Simplified Chinese. An earlier candidate with the same routing and protection logic also exercised a static gateway, DHCP address replacement, PPPoE with a test concentrator and load protection on OpenWrt 25.12.7. Hardware offload, vendor forks and individual physical routers require separate verification.
 
 ## Memory and storage
 

@@ -12,6 +12,7 @@
   --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
   --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   --mast:70px;
+  --vp-button-brand-bg:#1b5ed6; --vp-button-brand-hover-bg:#104cbb; --vp-button-brand-text:#fff;
   --vp-c-bg:var(--surface); --vp-c-bg-alt:var(--soft); --vp-c-bg-soft:var(--soft);
   --vp-c-bg-elv:var(--raised); --vp-c-text-1:var(--ink); --vp-c-text-2:var(--muted);
   --vp-c-text-3:var(--faint); --vp-c-divider:var(--line); --vp-c-border:var(--line);
@@ -84,8 +85,8 @@ code,pre,kbd,.mono { font-family:var(--mono); font-variant-numeric:tabular-nums 
 .dark .night { display:inline-block }
 .actions { gap:14px;flex-wrap:wrap }
 .primary,.secondary { display:inline-flex;gap:9px;justify-content:center;font-size:15px;line-height:1.4;min-height:46px;padding:11px 21px;font-weight:600; border-radius:9px;border:1px solid var(--line);white-space:nowrap }
-.primary { background:#1b5ed6;border-color:#1b5ed6;color:#fff;box-shadow:0 3px 7px #1b5ed622 }
-.primary:hover { color:white;background:#104cbb;border-color:#104cbb;box-shadow:0 4px 14px #195ed538 }
+.primary { background:var(--vp-button-brand-bg);border-color:var(--vp-button-brand-bg);color:var(--vp-button-brand-text);box-shadow:0 3px 7px #1b5ed622 }
+.primary:hover { color:var(--vp-button-brand-text);background:var(--vp-button-brand-hover-bg);border-color:var(--vp-button-brand-hover-bg);box-shadow:0 4px 14px #195ed538 }
 .secondary { background:var(--surface);color:var(--ink) }
 .secondary:hover { border-color:var(--blue);color:var(--blue);background:var(--tint) }
 .missing { padding-block:140px }

@@ -94,7 +94,7 @@ defineProps({ zh: Boolean })
 
 <style scoped>
 .network{position:relative;margin:0;width:100%;isolation:isolate;--point:#bfd2ed;--grid:#a8c1e4;--green:#06a47a;--grey:#8e9cb4;--amber:#db9835}
-:global(.dark) .network{--point:#375579;--grid:#45618a;--grey:#8c9bb3;--amber:#e4a94f;--green:#53d5aa}
+.dark .network{--point:#375579;--grid:#45618a;--grey:#8c9bb3;--amber:#e4a94f;--green:#53d5aa}
 .network:before{content:"";position:absolute;inset:1%;z-index:-1;background:radial-gradient(ellipse 66% 53%,var(--tint),transparent)}
 svg{display:block;width:100%;overflow:visible}
 figcaption{position:absolute;bottom:1%;left:0;right:0;color:var(--muted);text-align:center;font-size:12px}

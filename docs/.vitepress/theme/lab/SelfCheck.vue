@@ -163,11 +163,11 @@ function reset() {
 .ec-footer .ec-back:hover, .ec-footer button:disabled { background: var(--vp-c-bg-soft) }
 .ec-footer button:disabled { color: var(--vp-c-text-2); cursor: not-allowed }
 .ec-footer .ec-next:enabled, .ec-footer .ec-link {
-  background: var(--vp-button-brand-bg, var(--vp-c-brand-3));
+  background: var(--vp-button-brand-bg);
   border-color: transparent;
-  color: var(--vp-button-brand-text, white);
+  color: var(--vp-button-brand-text);
 }
-.ec-footer :is(.ec-next:enabled,.ec-link):hover { background: var(--vp-button-brand-hover-bg, var(--vp-c-brand-2)) }
+.ec-footer :is(.ec-next:enabled,.ec-link):hover { background: var(--vp-button-brand-hover-bg) }
 .ec-link:focus-visible { outline: 3px solid var(--ec-accent); outline-offset: 3px }
 .ec-verdict {
   display: grid;

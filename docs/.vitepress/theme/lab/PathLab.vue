@@ -405,7 +405,7 @@ const story = computed(() => {
   --ep-blue: #205ac9;
   --ep-green: #00745e;
   --ep-amber: #a44e09;
-  --ep-muted: #64748b;
+  --ep-muted: var(--vp-c-text-2);
   --ep-link: #95a6bc;
   --ep-tint: color-mix(in srgb, var(--ep-brand) 7%, var(--vp-c-bg));
   --ep-grid: color-mix(in srgb, var(--ep-muted) 13%, transparent);

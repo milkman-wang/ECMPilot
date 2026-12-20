@@ -1,0 +1,13 @@
+/packages/luci-app-ecmp-optimizer-next/node_modules/
+/packages/luci-app-ecmp-optimizer-next/dist/
+/out/
+.DS_Store
+*.key
+*.sec
+*.rsa
+*.pem
+*.p12
+*.apk
+*.ipk
+__pycache__/
+.env*

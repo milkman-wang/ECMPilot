@@ -1,0 +1,17 @@
+# Documentation address only. Replace address, wan and device before enabling.
+config service 'main'
+	option enabled '0'
+	option mode 'observe'
+	option stock '32'
+	option resolver '127.0.0.1:53'
+	option dns_interval '30'
+
+config target 'gateway'
+	option enabled '0'
+	option wan 'wan'
+	option device 'pppoe-wan'
+	option address '192.0.2.20'
+	option port '443'
+	option mode 'observe'
+	option strategy 'auto'
+	option dns 'fixed'

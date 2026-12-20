@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+[ -z "$IPKG_INSTROOT" ] || exit 0
+init=/etc/init.d/ecmp-optimizer
+if [ "$#" -eq 2 ] || [ "$PKG_UPGRADE" = 1 ]; then
+    "$init" enabled || exit 0
+else
+    "$init" enable || exit 1
+fi
+# Safe by default. Only explicitly enabled configurations start probes.
+"$init" start

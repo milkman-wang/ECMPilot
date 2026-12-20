@@ -7,6 +7,8 @@ const vocabulary = [
   ['benefit', '收益', '改善'], ['hit', 'hits', '命中'], ['protection', 'guard', '保护'],
   ['settings', 'configuration', '配置', '设置'], ['routing', '路由', '选路'],
   ['database', '数据库'], ['proxy', '代理'], ['history', '历史'], ['ike', 'ikuai', '爱快'],
+  ['preflight', 'checklist', '安装前', '检查清单'], ['suitability', 'fit', '自检', '适用'],
+  ['cgnat', '双重', '多层', '上级', '光猫'], ['mapping', '映射', '端口保持'],
   ['compatibility', '兼容', '架构'], ['signature', '签名', '验签'], ['backup', '备份']
 ]
 // Index and query use identical segmentation, including when Intl.Segmenter is absent.

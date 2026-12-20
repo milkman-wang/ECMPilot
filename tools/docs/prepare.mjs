@@ -89,6 +89,9 @@ for (const locale of locales) {
       body = body.includes('<!-- interactive -->') ? body.replace('<!-- interactive -->', entry) : body.replace(/\n## /, entry + '## ')
       if (!body.includes('<PortalTool ')) body += entry
     }
+    if (slug === 'download') {
+      body = body.replace('<!-- panel -->', '<PortalTool kind="panel" :zh="' + zh + '" />')
+    }
     const raw = render(file, src, true)
     plain[locale + '/' + slug] = { raw, heading, source: file }
     write(staging + '/' + locale + '/' + slug + '.md', raw)

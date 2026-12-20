@@ -5,12 +5,12 @@ import HeroNetwork from './HeroNetwork.vue'
 import TaskLinks from './widgets/TaskLinks.vue'
 const { root, zh, text: t } = contentInfo()
 const cases = [
-  ['single-wan', Route, 'One WAN', '单 WAN', 'Test one fixed endpoint first.', '先验证一个固定端点'],
+  ['single-wan', Route, 'One WAN', '单 WAN', 'Start with one TCP service.', '先验证一项固定业务'],
   ['multi-wan', Network, 'Multiple WANs', '多 WAN 与爱快', 'Keep existing routing rules.', '沿用已有出口策略'],
   ['proxy', Cable, 'TCP tunnels', 'TCP 代理隧道', 'Match the remote address and port.', '匹配远端地址与端口'],
   ['vpn', ShieldCheck, 'Remote access', 'VPN 与远程访问', 'Check the outer TCP connection.', '核对外层 TCP 连接'],
   ['database', Server, 'Database and RPC', '数据库与 RPC', 'Measure new pool connections.', '观测连接池新建请求'],
-  ['dynamic-ip', Globe, 'Dynamic IP', '动态 IP', 'Review address changes first.', '先核实地址变动']
+  ['dynamic-ip', Globe, 'Dynamic IP', '动态 IP', 'Rebuild the pool after a change.', '换址后重建库存']
 ]
 </script>
 
@@ -24,12 +24,18 @@ const cases = [
           </a>
           <h1 v-if="zh">为 TCP 新连接<br><span>优选低延迟路径</span></h1>
           <h1 v-else>Find a faster path<br><span>for new TCP flows</span></h1>
-          <p>{{ t('ECMPilot tests source ports on your existing WAN. New IPv4 TCP connections can use the quickest ports, while established sessions stay on their original mapping.', 'ECMPilot 在既定出口上测量源端口，为新建 IPv4 TCP 连接保留延迟更低的端口。原有选路和已建立的连接保持不变。') }}</p>
+          <p>{{ t('ECMPilot measures source ports on your current WAN. New proxy, tunnel and cross-region connections can use a faster port. Existing sessions keep their mapping.', 'ECMPilot 在当前出口线路上测量源端口，为代理、隧道和跨地域服务的新连接优选低延迟端口。已有连接保持原映射。') }}</p>
+          <dl class="requirements">
+            <div><dt>{{t('System','系统')}}</dt><dd>OpenWrt / ImmortalWrt · 24.10 {{t('or','或')}} 25.12</dd></div>
+            <div><dt>{{t('CPU','架构')}}</dt><dd>x86_64</dd></div>
+            <div><dt>{{t('Network','网络')}}</dt><dd>{{t('The router must control outgoing IPv4 TCP source ports. A public WAN IPv4 is ideal. With CGNAT or another NAT upstream, check that port mappings are stable.', '路由器能指定 IPv4 TCP 源端口，推荐 WAN 直接持有公网 IPv4。CGNAT、光猫路由或多层 NAT 需先验证端口映射稳定性。')}}</dd></div>
+            <div><dt>{{t('Service','业务')}}</dt><dd>{{t('A public IPv4 or verifiable hostname, a stable TCP port and permission for periodic short connections.', '远端公网 IPv4 可核实，TCP 端口稳定，允许定期短连接。')}}</dd></div>
+          </dl>
           <div class="actions">
-            <a class="primary" :href="root+'start/here'">{{ t('Get started','快速开始') }} <ArrowRight :size="17"/></a>
-            <a class="secondary" :href="root+'download'"><Download :size="17"/> {{ t('Download','下载套件') }}</a>
+            <a class="primary" :href="root+'guide/fit'">{{ t('Check fit','适用自检') }} <ArrowRight :size="17"/></a>
+            <a class="secondary" :href="root+'start/preflight'">{{ t('Quick start','快速开始') }}</a>
+            <a class="subtle-link" :href="root+'download'"><Download :size="16"/> {{ t('Download','下载套件') }}</a>
           </div>
-          <a :href="root+'guide/fit'" class="subtle-link">{{ t('Will it work on my network?', '我的网络适用吗？') }}<ChevronRight :size="15"/></a>
         </div>
         <HeroNetwork :zh="zh"/>
       </div>
@@ -52,7 +58,7 @@ const cases = [
     <section class="wrap band" id="experiment">
       <div class="heading-row">
         <div><h2>{{ t('One service, different paths','同一服务，不同路径') }}</h2>
-          <p>{{ t('Follow a new connection, then change the simulated network. Some paths offer no gain.', '观察一条新连接如何选路，切换网络场景，看看何时没有收益。') }}</p>
+          <p>{{ t('Compare how a new connection behaves in each simulated network.', '切换模拟网络，比较不同条件下的握手延迟。') }}</p>
         </div>
         <a :href="root+'design'">{{ t('How it works','优选原理') }} <ArrowRight :size="16"/></a>
       </div>
@@ -66,8 +72,8 @@ const cases = [
     <section class="showcase" id="dashboard">
       <div class="wrap">
         <div class="heading-row">
-          <div><h2>{{ t('See what changed in LuCI','在 LuCI 核对每次优选') }}</h2>
-            <p>{{ t('Follow the available pool, new handshakes and fallback counts. Screens show example data.', '查看可用库存、新建握手与回退次数。界面为演示数据。') }}</p></div>
+          <div><h2>{{ t('Monitor performance in LuCI','在 LuCI 查看优选效果') }}</h2>
+            <p>{{ t('LuCI 1.0.0-r2 · Sample data for inventory, handshakes and fallback.', 'LuCI 1.0.0-r2 · 库存、握手与回退演示数据。') }}</p></div>
           <a :href="root+'luci/overview'">{{ t('Explore LuCI','面板指南') }}<ArrowRight :size="16"/></a>
         </div>
         <a class="product-shot" :href="root+'luci/overview'">
@@ -92,23 +98,23 @@ const cases = [
     <section class="wrap band" id="data">
       <div class="heading-row">
         <div><h2>{{ t('Compare real handshakes','对比真实握手延迟') }}</h2>
-          <p>{{ t('Anonymized early observations. Random probes provide a reference, not a randomized business trial.', '早期观测的匿名快照。随机探测作为同期参照，未对业务做随机分组。') }}</p>
+          <p>{{ t('Compare each service with random probes on the same WAN.', '按服务对比同一线路的随机探测与实际握手。') }}</p>
         </div>
-        <a :href="root+'results'">{{ t('Methods and data','口径与数据') }}<ArrowRight :size="16"/></a>
+        <a :href="root+'results'">{{ t('Methods and data','统计方法与数据') }}<ArrowRight :size="16"/></a>
       </div>
       <PortalTool kind="research" :zh="zh" compact defer/>
     </section>
     <section class="wrap band boundaries" id="scope">
       <div>
         <h2>{{t('Where it helps','适合的业务')}}</h2>
-        <p><CircleCheck/>{{t('A fixed IPv4 TCP endpoint that you have permission to probe.','获准探测的固定 IPv4 TCP 服务。')}}</p>
-        <p><CircleCheck/>{{t('Recurring connections on a WAN with reproducible RTT differences.','经常新建连接，同一出口的延迟差异可重复。')}}</p>
-        <p><CircleCheck/>{{t('Traffic forwarded through the router or created on the router.','经路由器转发，或由路由器本机发起。')}}</p>
+        <p><CircleCheck/>{{t('A single WAN is enough. A dynamic public IP works too.','单条线路即可，公网地址可动态分配。')}}</p>
+        <p><CircleCheck/>{{t('The service reconnects often and faster ports stay faster on retest.','新建连接频繁，复测时仍有延迟优势。')}}</p>
+        <p><CircleCheck/>{{t('Connections can start on the router or pass through it.','支持路由器本机发起或转发的连接。')}}</p>
       </div>
       <div>
         <h2>{{t('Limits','适用边界')}}</h2>
         <p><CircleMinus/>{{t('No UDP or IPv6. The router still chooses the WAN.','仅处理 IPv4 TCP，原路由策略决定出口。')}}</p>
-        <p><CircleMinus/>{{t('An upstream NAT or a new hash can erase the benefit.','上游 NAT 改写或哈希变动可能抵消收益。')}}</p>
+        <p><CircleMinus/>{{t('Without a repeatable latency difference, there may be no gain.','延迟优势无法复现时，可能没有收益。')}}</p>
         <p><CircleMinus/>{{t('Handshake RTT cannot identify physical paths or predict application delay.','握手 RTT 无法证明物理路径或应用时延。')}}</p>
       </div>
     </section>

@@ -2,11 +2,11 @@
 
 [简体中文](../zh/practice/production.md) · [All measurements](../results.md) · [Multi-WAN routing](multi-wan.md)
 
-Two targets in an early deployment illustrate why the first decision is diagnostic. **T19 missed seven preferred allocations. T02 missed none, but its slowest handshakes got slower at P95.** Adding more inventory only addresses the first question, and only when the cause is a shortage.
+**Seven connections to T19 fell back. All 191 connections to T02 received preferred ports, yet P95 rose.** Check availability for T19 and slow handshakes for T02. A larger pool helps only when there is a shortage.
 
 ## Deployment boundary
 
-Existing routing sent matching traffic to one of three uplinks. A downstream client could open several independent TCP connections to the same destination. ECMPilot saw each new connection after the route was chosen. Changing an allocation left existing Conntrack mappings in place.
+The existing routing policy chose one of three WANs. ECMPilot assigned ports to new connections after routing. Established sessions kept their Conntrack mappings.
 
 ```text
 Clients → routing policy → OpenWrt postrouting → A → 15 targets
@@ -14,7 +14,7 @@ Clients → routing policy → OpenWrt postrouting → A → 15 targets
                                              → C →  2 targets
 ```
 
-The field counters cover 2 h 41 min 03 s on core 0.2.0-r1. The addresses and device names below are examples for a new installation. No original configuration or packet trace is published.
+The counters span 2 h 41 min 03 s on core 0.2.0-r1.
 
 | Observation | T19 · A | T03 · A | T02 · B |
 | --- | ---: | ---: | ---: |
@@ -29,7 +29,7 @@ The field counters cover 2 h 41 min 03 s on core 0.2.0-r1. The addresses and dev
 
 ## Start with one endpoint
 
-Choose a stable IPv4 address and remote TCP port on a service you have permission to probe repeatedly. Confirm that the expected uplink actually carries the traffic and that the service accepts connections without application data. With upstream NAT, check the port visible at a server you control. A rewrite can invalidate the choice.
+Choose a server with a stable IPv4 address and TCP port that accepts short connections without application data. Use the [preflight checks](../start/preflight.md) to verify the WAN. With upstream NAT, compare the assigned port with the one seen at the server. A rewrite may cancel the benefit.
 
 On an existing installation, check for others' staged edits first. Read `l3_device` and the current IPv4 address.
 
@@ -65,13 +65,13 @@ ubus call ecmp-optimizer status
 ubus call ecmp-optimizer history '{"kind":"target","target":"sample","limit":8}'
 ```
 
-Compare the deltas of `issued`, `fallback_empty` and `fallback_inactive`. Check that the old session still transfers data. Open the target and choose **Port inventory** (端口库存) for availability, last verification and past use. The screenshot shows illustrative data.
+Compare the changes in `issued`, `fallback_empty` and `fallback_inactive`. Confirm the old session still transfers data. In **Target details → Port pool**, check availability, last verification and recent use.
 
-![LuCI target details showing ready, spare and cooling ports alongside port RTT and use history](../assets/screen/next-ports.png)
+![Simulated port pool, TCP handshake times and port history](../assets/screen/next-ports.png)
 
-**For T19**, match the miss interval to the arrival burst, cooling ports, spares and resource state. A retired map entry can miss even with usable ports later in the queue. Closing inventory cannot distinguish that case from a shortage. Check [inventory and replenishment](../advanced/inventory.md) before changing a floor.
+**T19** warrants a check of new connections, cooling ports, spares and load at the time of the fallbacks. An empty slot can cause a miss even with usable ports later in the queue. The final count alone cannot distinguish this from a shortage. Review [inventory and replenishment](../advanced/inventory.md) before raising the floor.
 
-**For T02**, the mean improved by 0.637 ms but P95 rose by 0.748 ms. Raising inventory cannot establish a tail-latency benefit. Repeat the comparison at different loads and inspect application response times. The [local experiment](../evaluation/experiment.md) keeps timeouts and retransmissions visible.
+**T02** improved by 0.637 ms on average while P95 rose by 0.748 ms. Repeat the comparison at different loads and check application response times. Keep timeouts and retransmissions in the [local experiment](../evaluation/experiment.md).
 
 ## Restore the previous behavior
 

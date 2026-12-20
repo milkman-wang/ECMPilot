@@ -14,7 +14,7 @@ Find the target under `targets`. Record `issued`, `fallback_empty` and `fallback
 
 ![Target details with egress, available stock, spares and active connections](../assets/guide/en/details.png)
 
-If the target still says **Observe**, [switch its mode](first-target.md). If it says **Warming** or **Paused**, [check the pool and load](../troubleshooting/inventory.md).
+If the target still says **Observe**, [switch its mode](first-target.md). If it says **Learning** or **Paused**, [check the pool and load](../troubleshooting/inventory.md).
 
 ## Create one more outer TCP connection
 
@@ -28,7 +28,7 @@ Wait for the next refresh and compare the same target. With no competing traffic
 
 ## Read the allocation result
 
-Use **differences** for the same interval. `Hit rate = issued / (issued + fallback_empty + fallback_inactive)`. A zero denominator means no observed match. Neither marked probes nor non-initial packets belong in this denominator.
+In Live mode, use **differences** for the same interval. `Hit rate = issued / (issued + fallback_empty + fallback_inactive)`. A zero denominator means no observed match. Neither marked probes nor non-initial packets belong in this denominator.
 
 ![Overview showing 97.66% hits with 12 ordinary fallbacks and 31 of 32 ready slots](../assets/guide/en/hits.png)
 
@@ -36,14 +36,14 @@ This example covers 500 preferred connections and 12 fallbacks over a 24-hour in
 
 ## Measure business gains
 
-Open **Gains → Overview**. Select the same target, WAN and a completed interval. Look at coverage, mean, median and P95. A dash means the selected statistic has no usable pair. A missing comparison is different from zero benefit.
+Open **Gains → Summary**. Select the same target, WAN and a completed interval. Look at coverage, mean, median and P95. A dash means the selected statistic has no usable pair. A missing comparison is different from zero benefit.
 
 ![Example business gain of 8.70% from 500 business samples, alongside a distinct probe result](../assets/guide/en/benefits.png)
 
 The example's **8.70%** uses 500 valid business samples. Its **9.89%** uses 1,536 retests. The raw status field `gain_ms` uses the previous round's control and retest means. It cannot establish business gains. The service may receive a SYN-ACK even if authentication or the application fails later.
 
-Repeat over quiet and busy intervals. Report retransmissions, failed handshakes, fallbacks and worse tail latency alongside the average. [Metric definitions](../evaluation/metrics.md) · [No visible improvement](../troubleshooting/benefit.md).
+Repeat over quiet and busy intervals. Report retransmissions, failed handshakes, fallbacks and worse tail latency alongside the average. [Methods and data](../evaluation/metrics.md) · [No visible improvement](../troubleshooting/benefit.md).
 
 ## Return to ordinary traffic
 
-Switch this target back to **Observe** to stop assigning preferred ports while keeping measurements. Disable the target to stop its scheduled checks. To remove all plugin NAT behavior, follow the [withdrawal procedure](uninstall.md) during a maintenance window. Never flush Conntrack for this test.
+Switch this target back to **Observe** to stop assigning preferred ports while keeping measurements. Disable the target and apply to remove its port isolation. To remove all plugin NAT behavior, follow the [withdrawal procedure](uninstall.md) during a maintenance window. Never flush Conntrack for this test.

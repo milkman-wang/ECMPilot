@@ -4,11 +4,9 @@
 
 ECMPilot reads `/etc/config/ecmp_optimizer`. Use one named `config service 'main'` section and a named `config target` section per destination and outbound device. Use 1–32 ASCII letters, digits or underscores for section names and logical WAN names. Keep the target name stable. Two names cannot select the same device, IPv4 address and TCP port.
 
-[One WAN](../examples/single-wan.uci) · [Two WANs](../examples/multi-wan.uci). The examples are disabled and use documentation addresses. Replace them with your own endpoints before applying. LuCI rejects documentation addresses, private ranges and Fake IPs.
-
 ## Downloadable examples
 
-Each file has one service section. All services and targets are disabled and use reserved addresses. Merge only the required targets into an existing configuration. Replace addresses, ports, uplinks, devices and exclusions before previewing. Keep the original configuration backed up.
+The service and targets in these examples start disabled. For an existing setup, keep the service section and merge only the targets you need. Replace addresses, ports, WANs, devices and exclusions before previewing. LuCI rejects documentation addresses, private ranges and Fake IPs.
 
 - [Single WAN](../examples/single-wan.uci)
 - [Multi-WAN](../examples/multi-wan.uci)
@@ -31,7 +29,7 @@ Each file has one service section. All services and targets are disabled and use
 
 ### Existing site metadata
 
-Administrators can keep `/etc/luci-ecmp-optimizer/sites.json`. Packages leave this optional file untouched. The example shows the accepted fields.
+Administrators can maintain an optional `/etc/luci-ecmp-optimizer/sites.json`. Package installation leaves the file untouched.
 
 ```json
 {
@@ -57,7 +55,7 @@ Resolver precedence is the UCI main section, then the site file, then `127.0.0.1
 | `enabled` | `1` | Set `0` to keep the definition without running the target. |
 | `wan` | required | Logical OpenWrt interface, e.g. `wan`. |
 | `device` | required | Actual L3 output device from `ubus call network.interface.wan status`, e.g. `pppoe-wan`. Up to 15 bytes. |
-| `address` | required | Public unicast IPv4. LuCI can fill an empty address during preview for a single valid DNS answer. |
+| `address` | required | Public unicast IPv4. In Notify or Auto-update mode, LuCI can fill an empty address during preview when DNS returns one valid answer. |
 | `port` | required in UCI | Destination TCP port 1–65535. The editor suggests 443. |
 | `mode` | inherited | `observe`, `pilot` or `live`. See below. |
 | `stock` | inherited | Override the service floor with 32, 64 or 128. |
@@ -76,13 +74,13 @@ Resolver precedence is the UCI main section, then the site file, then `127.0.0.1
 - **pilot** limits preferred allocation to source ports 40171–40174 on the current WAN address and optionally `pilot_source`. Other matching connections use ordinary-range NAT. Reserve these test ports for controlled clients.
 - **live** lets every matching new connection use the pool. Routing still decides which connections match. Low measured benefit does not disable the target.
 
-The optional study runs two sampling rounds per initialization. It draws 96 ports per round, needs 80 valid observations and randomly assigns 16 of the fastest fifth to retests after approximately 150, 1040, 2840 or 3210 seconds. Retests are paired with ordinary controls. The study shares the global budget and cannot allocate inventory. Inspect `study` in status and remove `validation_batches` after use.
+Set `validation_batches=2` for two rounds of [scheduled retests](evaluation/stability.md) per initialization. The study shares the global probe limit and keeps its candidates out of the live pool. Check `study` in status and remove the option when done.
 
 ## DNS and saving
 
 `fixed` keeps the address. `notify` reports a change without rewriting it. `auto` requires two identical, unique, acceptable answers separated by at least the configured interval. Failed, multiple, reserved or conflicting answers leave the last address intact. Changes to the target or resolver invalidate the old evidence. Review any external routing policy separately before using automatic updates.
 
-LuCI previews a typed diff and applies the displayed address against the same configuration revision. Concurrent changes, pending UCI edits and incompatible core versions can block a write. Refresh and reconcile before retrying. The service retains up to 10 previous managed configurations. Treat them as private. Direct UCI edits need a separate backup.
+LuCI applies changes against the revision shown in the preview. For concurrent changes, pending UCI edits or a version mismatch, refresh and resolve the conflict first. The panel keeps up to 10 earlier configurations. Back up separately before direct UCI edits.
 
 ```sh
 uci changes ecmp_optimizer
@@ -90,6 +88,6 @@ uci commit ecmp_optimizer
 /etc/init.d/ecmp-optimizer reload
 ```
 
-After enabling, use the [bounded wait in the installation guide](install.md#cli-configuration) to confirm the running state.
+After enabling the service, follow the [CLI steps](install.md#cli-configuration) to confirm it has started.
 
 Initialize `main.stock` and every target port explicitly in hand-written files. Recheck the device after switching from DHCP or static addressing to PPPoE. [Troubleshooting and withdrawal](install.md#troubleshooting).

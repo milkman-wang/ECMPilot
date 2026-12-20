@@ -4,13 +4,13 @@
 
 ## Check the transport
 
-This example assumes a VPN explicitly configured for TCP. The port number alone cannot identify the protocol. Check the outer connection in the client, keep a separate administrative path and obtain the gateway owner's permission. A UDP tunnel carrying inner TCP traffic has no matching outer TCP handshake. For a direct remote desktop session, use its actual public TCP gateway.
+Check the client for TCP on the outer VPN connection and keep a separate management path. A port number alone cannot identify the protocol. ECMPilot cannot match TCP carried inside a UDP tunnel. For direct remote desktop access, use the public TCP gateway.
 
 ![Demonstration of endpoint, mode and WAN columns in target management](../assets/guide/en/manage.png)
 
 ## Protect the main session
 
-The existing session may last all day, so use a 32-port floor, `auto` and `observe`. Verify the device also used by the backup client. Enable selection only after checking samples. Observation can still affect source ports used by a gateway allowlist.
+For long sessions, start with a 32-port floor, `auto` and `observe`. Check that the backup client uses the same WAN. Review samples before switching to Live. Observe can still change source ports, which matters for gateway allowlists.
 
 [Download example](../../examples/vpn.uci) · Service and targets are disabled. Replace reserved addresses and device names before enabling.
 
@@ -36,6 +36,6 @@ config target 'remote'
 
 ## Verify without reconnecting the operator
 
-Use an authorized second account or a test profile allowed to connect in parallel. Check a new handshake on the expected WAN, then separately confirm login and application access. A preferred port cannot validate authentication. Where concurrent login would evict the first session, wait for the next natural connection.
+Use a test profile that permits concurrent logins or a second account. Verify the new handshake on the expected WAN, then check login and application access. If a second login would evict the first session, wait for the next natural connection.
 
 Disable the test target and restore its prior policy if authentication or connectivity changes. Keep the operator connected. See [address translation](../troubleshooting/nat.md).

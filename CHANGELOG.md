@@ -1,11 +1,11 @@
 # Changelog
 
-## Handbook and LuCI help
+## [LuCI 1.0.0-r2](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) and handbook
 
 - Add a [bilingual handbook](https://ecmpilot.nxtrace.org/en/), local planning tools, data downloads, an offline edition and independent documentation builds.
-- Add English and Chinese guidance to both dashboards. The standalone x86_64 LuCI update targets the released 1.0.0-r1 core. The original kit and its signatures are unchanged.
+- Add English and Chinese guidance to both dashboards. The standalone x86_64 update requires both original packages at 1.0.0-r1. [Check your router](docs/start/preflight.md) and [verify the update](docs/download.md#panel-update). The original kit and its signatures are unchanged.
 
-新增[双语手册](https://ecmpilot.nxtrace.org/zh/)、本地计算器、数据及离线下载。两版面板提供双语帮助，独立更新沿用 1.0.0-r1 核心，原套件与签名保留。
+新增[双语手册](https://ecmpilot.nxtrace.org/zh/)、本地计算器、数据及离线下载。两版面板提供双语帮助，独立更新要求核心和面板均已安装 1.0.0-r1。原套件与签名保留。[安装前检查](docs/zh/start/preflight.md) · [校验面板更新](docs/zh/download.md#panel-update)
 
 ## [1.0.0](docs/releases/v1.0.0.md)
 

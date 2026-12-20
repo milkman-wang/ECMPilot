@@ -1,27 +1,80 @@
 # Upgrade or roll back a package pair
 
-First identify what changed. For a settings error, load the saved revision, inspect the exit, endpoint and exclusions, then apply the reviewed draft. Restore packages for a version mismatch or software regression.
+For a settings mistake, load a saved configuration in **Settings**, review the WAN, address and port, then apply. For bilingual dashboards and offline help, update LuCI alone. New installations start with the [v1.0.0 kit](../install.md).
+
+<a id="panel-update"></a>
+
+## Update LuCI only
+
+The `luci-v1.0.0-r2` update requires x86_64 with both `ecmp-optimizer 1.0.0-r1` and `luci-app-ecmp-optimizer 1.0.0-r1` installed. Updating or rolling back the dashboard leaves the core, service configuration and NAT rules in place. **The installer reloads rpcd and may sign you out.** Save your draft and keep an independent management connection.
+
+### Download and verify the archive
+
+Get `ECMPilot-LuCI-v1.0.0-r2-x86_64.tar.gz`, `ecmpilot.pub`, `SHA256SUMS` and `SHA256SUMS.sig` from the [dashboard update](../download.md#panel-update). Use a new empty directory on the router to keep these files separate from their namesakes in the original release.
+
+```sh
+sha256sum ecmpilot.pub
+```
+
+Check the public key fingerprint for **this dashboard release** through a trusted channel. Once it matches, verify the signature and archive in the same directory before unpacking.
+
+```sh
+(
+  set -e
+  kit=ECMPilot-LuCI-v1.0.0-r2-x86_64.tar.gz
+  usign -V -p ecmpilot.pub -m SHA256SUMS -x SHA256SUMS.sig
+  awk -v name="$kit" '$2 == name { print }' SHA256SUMS > kit.sha256
+  test "$(wc -l < kit.sha256)" -eq 1
+  sha256sum -c kit.sha256
+  tar xzf "$kit"
+)
+```
+
+### Check installed versions
+
+Enter the extracted directory and run the checks. Stop on a signature, architecture, firmware family or installed version mismatch.
+
+```sh
+cd ECMPilot-LuCI-v1.0.0-r2-x86_64 && sh install-panel.sh verify
+```
+
+### Apply the dashboard update
+
+After verification succeeds, run the update in the extracted directory.
+
+```sh
+sh install-panel.sh update
+```
+
+Reopen **Services → ECMPilot**. Check the target list and **Help**. Keep the verified kit for rollback.
+
+### Roll back LuCI only
+
+Run the following command only to restore LuCI `1.0.0-r1` from `1.0.0-r2`. The same verified directory contains the original dashboard package and rollback key.
+
+```sh
+sh install-panel.sh rollback
+```
+
+Sign in again and check the original interface. Leave the core running and its NAT table in place.
 
 ## In-place upgrade
 
-ECMPilot uses `ecmp-optimizer` and `luci-app-ecmp-optimizer`. Install the pair from the same release. Existing installations keep their service, UCI, history, site file and menu path. Retain existing targets.
+Use this procedure when replacing both the core and the dashboard. The core needs to cool down and rebuild its pool after restarting. Existing connections retain their NAT mappings. New connections can use ordinary ports during warm-up. Schedule the upgrade for a quiet period.
 
-1. Keep the old packages, checksums, trusted public keys and `/etc/config/ecmp_optimizer` on a trusted device. Back up `/etc/ecmp-optimizer` and any `/etc/luci-ecmp-optimizer/sites.json` as needed. Record whether the service is enabled at boot and running now. Keep backups private.
-2. Resolve pending UCI edits. Verify the new kit using the [installation guide](../install.md) and run `sh install.sh install` for both packages or `sh install.sh core` for a standalone core. Keep the existing settings when comparing `-opkg` or `.apk-new` templates.
-3. Compare ports, uplinks, exclusions and DNS policies with the backup. Check `/etc/init.d/ecmp-optimizer status`. For a running service, inspect `ubus call ecmp-optimizer status`. For LuCI, check `compatible` in `ubus call luci.ecmp_optimizer snapshot` and inspect history.
-
-Existing connections retain their NAT mappings. A core restart rebuilds stock after cooldown. New connections use ordinary NAT while the service warms up. Schedule upgrades for a quiet period. Saved configurations live in `/etc/ecmp-optimizer/versions` and history in `/etc/ecmp-optimizer/history`. Browser preferences stay with the origin. Review the configuration revision before applying a same-tab draft.
+1. Back up your installed packages, checksums, trusted public keys and `/etc/config/ecmp_optimizer`. Save `/etc/ecmp-optimizer` and any existing `/etc/luci-ecmp-optimizer/sites.json`. Saved configurations are under `versions` and runtime history under `history`. Record whether the core is running and enabled at boot.
+2. Resolve pending UCI changes. [Verify the kit](../install.md), then run `sh install.sh install` for both packages or `sh install.sh core` for the core alone. Compare any `-opkg` or `.apk-new` templates with your current configuration. Keep existing targets.
+3. Check ports, WANs, exclusions and DNS policies. Run `/etc/init.d/ecmp-optimizer status`. For a running service, inspect `ubus call ecmp-optimizer status`. In LuCI, check `compatible` in `ubus call luci.ecmp_optimizer snapshot` and review history. Recheck the configuration revision of any same-tab draft.
 
 ## Roll back the package pair
 
-Verify the previous packages, keys and matching versions. Stop the service with `/etc/init.d/ecmp-optimizer stop`. Wait until `pidof ecmp-optimizer` produces no output. Leave the plugin table in place and skip `withdraw`. Substitute the actual filenames below.
+Verify the previous packages and confirm that their versions match. Stop the core with `/etc/init.d/ecmp-optimizer stop`. Wait until `pidof ecmp-optimizer` produces no output. Leave the plugin table in place and skip `withdraw`. Substitute the actual filenames below.
 
-- On 24.10, use `opkg --force-downgrade install ./<previous-core>.ipk ./<previous-panel>.ipk`.
-- On 25.12, place only the verified previous APK public key in an empty temporary directory, preserving its original filename. Set `keys` to that directory. Run `apk --no-network --repositories-file /dev/null --keys-dir "$keys" verify ./<previous-core>.apk ./<previous-panel>.apk`. Replace `verify` with `add --simulate` to review the plan. Proceed with `add` only when the plan touches the intended packages.
+- On 24.10, run `opkg --force-downgrade install ./old-core.ipk ./old-panel.ipk`.
+- On 25.12, put only the verified previous APK public key in a new temporary directory under its original filename. Set `keys` to the directory path. Run `apk --no-network --repositories-file /dev/null --keys-dir "$keys" verify ./old-core.apk ./old-panel.apk`. Replace `verify` with `add --simulate` to review the plan. Proceed with `add` only if it affects the intended packages.
 
-Early packages can lack install hooks. Check and restore settings as needed. Run `/etc/init.d/ecmp-optimizer enable` if previously enabled at boot and `/etc/init.d/ecmp-optimizer start` if previously running. Check versions, processes, menu and API. If registration of an older panel requires reloading the shared rpcd, schedule a management window and maintain separate administrative access.
-
+Early releases may lack installation hooks. Restore the original settings from your backup as needed. Run `/etc/init.d/ecmp-optimizer enable` if previously enabled at boot and `/etc/init.d/ecmp-optimizer start` if previously running. Keep an independent management session if registering the old dashboard requires reloading the shared rpcd.
 
 ## Confirm recovery
 
-Check version, panel access, target count and established sessions. Then [verify a new connection](verify.md). For a full return to the previous NAT rules, see [removal](uninstall.md).
+Check the package versions, dashboard access, target count and established sessions. [Verify a new connection](verify.md) to check allocation. For a full return to ordinary NAT, follow the [removal procedure](uninstall.md).

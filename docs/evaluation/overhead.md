@@ -50,14 +50,14 @@ On the tested x86_64 systems the package pair used roughly 10 MiB with dependenc
 
 ## LuCI in a separate run
 
-Panel 0.2.0-r7 used the deployed static assets and read-only status and history calls through an isolated login environment. A 16-second closed-tab baseline provided the reference. The [LuCI measurements](../public/data/panel.csv) include concurrent activity in shared web processes. They measure router resources, excluding browser memory.
+For panel 0.2.0-r7, the baseline was 16 seconds with the tab closed. [LuCI measurements](../public/data/panel.csv) cover the router’s web processes, including other activity in shared processes. Browser memory is excluded.
 
 | Action | Duration | Web CPU change | Mean extra RSS | Peak extra RSS |
 | --- | ---: | ---: | ---: | ---: |
 | One foreground overview | 120.01 s | +0.7169 pp | +0.1315 MiB | +10.2605 MiB |
 | Three rapid view switches | 19.26 s | +5.4868 pp | +0.4124 MiB | +8.4167 MiB |
 
-Here **pp** means percentage points. The foreground peak exceeded an 8 MiB allowance despite a small average. A short switching burst is a different workload from leaving a tab open. Do not add peaks from separate observations as if they occurred together.
+CPU rose more during rapid switching. Peak memory rose more with the overview open. These peaks occurred at different times and should be assessed separately. CPU changes are in percentage points (pp).
 
 ## Verify on your router
 

@@ -1,6 +1,6 @@
 # Estimate probe traffic, stock and benefit
 
-These calculators run locally. They use the numbers you enter and never connect to the router or the target. Change one input at a time to see which assumption matters.
+Estimate pool size using peak connection rates and the time between refills. Adjust probe traffic and expected handshake savings separately.
 
 <!-- interactive -->
 
@@ -10,7 +10,7 @@ These calculators run locally. They use the numbers you enter and never connect 
 
 For `N` similar targets with `E` new probes, `C` controls and `R` retests per round, assume `N × (E + C + R)` attempts. Multiply by 96 nominal quarter-hours and the combined send and receive bytes per attempt. Divide by 1,048,576 for MiB/day.
 
-Example with 24 targets, 16 new ports, 8 controls, 8 retests and 300 B per connection gives 768 attempts per round and 21.09 MiB/day. At 252 ms between starts, the gap from the first start to the last is at least 193.284 seconds. The degraded interval is 505 ms. Four concurrent probes, timeouts, startup, recovery and replenishment change actual timing. A full batch is followed by a wait. This estimate is neither a cap nor a promise of 96 rounds.
+With 24 targets, 16 new ports, 8 controls, 8 retests and 300 B per connection, expect 768 attempts per round and about 21.09 MiB/day. At 252 ms between starts, at least 193.284 seconds separate the first and last starts. Under load protection the interval rises to 505 ms. Timeouts, startup, recovery, refill demand and the wait after each batch can change the number of daily rounds.
 
 <a id="inventory"></a>
 

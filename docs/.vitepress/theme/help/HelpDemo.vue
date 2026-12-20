@@ -25,9 +25,9 @@ onBeforeUnmount(() => dialog?.close())
 </script>
 
 <template>
-  <section class="help-demo" :aria-label="t('LuCI demo', 'LuCI 演示')">
+  <section class="help-demo" :aria-label="t('LuCI simulation', 'LuCI 模拟')">
     <header>
-      <strong><Network :size="18" aria-hidden="true"/>{{ t('LuCI demo', 'LuCI 演示') }}</strong>
+      <strong><Network :size="18" aria-hidden="true"/>{{ t('LuCI simulation', 'LuCI 模拟') }}</strong>
       <button type="button" aria-haspopup="dialog" @click="help($event,'first')">{{ t('First target', '首次配置') }}</button>
       <button type="button" aria-haspopup="dialog" @click="help($event,'overview')">{{ t('Help', '帮助') }}</button>
     </header>
@@ -41,7 +41,7 @@ onBeforeUnmount(() => dialog?.close())
             </button>
           </div>
           <input :id="field" autocomplete="off" spellcheck="false" maxlength="40"
-            :value="name ?? t('Gateway', '接口网关')" @input="name = $event.target.value">
+            :value="name ?? t('Gateway', '服务网关')" @input="name = $event.target.value">
         </div>
         <div>
           <div class="label">
@@ -70,7 +70,7 @@ onBeforeUnmount(() => dialog?.close())
       </div>
       <div v-if="empty" class="alert" role="status">
         <TriangleAlert :size="17" aria-hidden="true"/>
-        {{ t('No preferred ports available', '当前库存不足') }}
+        {{ t('No preferred ports available', '暂无可用优选端口') }}
         <button type="button" aria-haspopup="dialog" @click="help($event,'inventory')">{{ t('Diagnose', '排查') }}</button>
       </div>
     </div>

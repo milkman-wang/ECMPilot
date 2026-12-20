@@ -10,7 +10,8 @@ export const groups = [
     ['guide/fit', 'Is it a good fit?', '适用自检'],
     ['guide/faq', 'FAQ', '常见问题']
   ]],
-  ['guide', 'Installation', '安装与使用', [
+  ['guide', 'Quick start', '快速开始', [
+    ['start/preflight', 'Pre-installation checklist', '安装前检查'],
     ['start/prepare', 'Choose a service', '选择业务'],
     ['compatibility', 'Compatibility', '兼容范围'],
     ['install', 'Install the kit', '安装套件'],
@@ -41,7 +42,7 @@ export const groups = [
   ]],
   ['evaluation', 'Evaluate a deployment', '效果评估', [
     ['results', 'Field results', '实测数据'],
-    ['evaluation/metrics', 'Read the metrics', '统计口径'],
+    ['evaluation/metrics', 'Read the metrics', '统计方法'],
     ['evaluation/experiment', 'Run an experiment', '自测指南'],
     ['evaluation/stability', 'Long-term stability', '长期稳定性'],
     ['evaluation/overhead', 'Resource cost', '资源开销'],
@@ -75,6 +76,7 @@ export const groups = [
     ['development/architecture', 'Architecture', '程序架构'],
     ['development/algorithm', 'Selection algorithm', '算法实现'],
     ['build', 'Build from source', '源码构建'],
+    ['development/compatibility-report', 'Compatibility test report', '兼容性技术报告'],
     ['development/debug', 'Isolated debugging', '隔离调试'],
     ['development/contribute', 'Contribute', '社区贡献'],
     ['development/security', 'Security reports', '安全报告'],
@@ -87,12 +89,12 @@ export const entries = [...groups.flatMap(group => group[3]), ...special]
 export const sourcePath = (lang, slug) => 'docs/' + (lang === 'zh' ? 'zh/' : '') + slug + '.md'
 export const route = (lang, slug) => '/' + lang + '/' + (slug === 'index' ? '' : slug)
 export const topics = {
-  overview: ['guide/overview', 'guide/fit', 'design', 'guide/faq'],
-  install: ['start/prepare', 'compatibility', 'install', 'start/first-target', 'start/verify', 'start/upgrade', 'start/uninstall'],
+  overview: ['guide/overview', 'guide/fit', 'start/preflight', 'design', 'guide/faq'],
+  install: ['start/preflight', 'start/prepare', 'compatibility', 'download', 'install', 'start/first-target', 'start/verify', 'start/upgrade', 'start/uninstall'],
   configuration: ['configuration', 'reference/global', 'reference/target', 'reference/cli', 'reference/versions'],
   'multi-wan': ['practice/multi-wan', 'practice/dynamic-ip', 'advanced/isolation', 'troubleshooting/nat'],
   optimization: ['advanced/selection', 'advanced/retest', 'advanced/inventory', 'advanced/resources', 'advanced/storage', 'practice/scale'],
   diagnostics: groups.find(g => g[3][0][0] === 'troubleshooting/install')[3].map(r => r[0]),
   evaluation: ['results', 'evaluation/metrics', 'evaluation/stability', 'evaluation/experiment', 'evaluation/overhead'],
-  development: ['development/architecture', 'development/algorithm', 'build', 'development/debug', 'development/contribute', 'development/security']
+  development: ['development/architecture', 'development/algorithm', 'build', 'development/compatibility-report', 'development/debug', 'development/contribute', 'development/security']
 }

@@ -14,7 +14,7 @@ const appearance = ref('auto')
 const wrapper = ref()
 const searchButton = ref()
 const navigation = [
-  ['guide', 'Guide', '指南', 'start/here'],
+  ['guide', 'Guide', '指南', 'start/preflight'],
   ['practice', 'Use cases', '最佳实践', 'practice/single-wan'],
   ['evaluation', 'Results', '评估', 'results'],
   ['reference', 'Reference', '配置', 'configuration'],

@@ -6,7 +6,7 @@
 
 ## 备份与停服
 
-保存原配置、历史和旧签名包。通过独立管理连接操作，记录启动状态。
+备份原配置、历史和旧签名包。保留独立管理连接，记下服务运行及开机启动状态。只想恢复旧版时，按[版本回退](upgrade.md)操作，无需撤销专表。
 
 ## 恢复原 NAT 并卸载
 
@@ -37,7 +37,7 @@
 | 25.12 | `apk del luci-app-ecmp-optimizer` | `apk del ecmp-optimizer` |
 | 24.10 | `opkg remove luci-app-ecmp-optimizer` | `opkg remove ecmp-optimizer` |
 
-完成后确认插件专表消失、普通连接可用。修改过的配置和历史可能保留。无需清空 Conntrack、重拨或重启路由器。
+完成后用 `nft list table ip ecmp_optimizer` 确认专表已不存在，再核对普通连接。修改过的配置和历史可能保留。无需清空 Conntrack、重拨或重启路由器。
 
 ## 重新安装
 

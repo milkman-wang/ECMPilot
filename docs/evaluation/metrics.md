@@ -2,7 +2,7 @@
 
 [简体中文](../zh/evaluation/metrics.md) · [Field results](../results.md) · [Local measurements](experiment.md)
 
-Start with three questions. Did new connections receive preferred ports? Did those connections beat concurrent random probes? Did the slower handshakes, failures or retransmissions increase? Each answer has a different denominator.
+Check what share of new connections received preferred ports and how their handshakes compared with random probes. Look separately for a rise in P95, failures or retransmissions.
 
 <a id="business"></a>
 
@@ -18,15 +18,15 @@ For one target over the same period, let `C` be the mean of ordinary-range rando
 
 In the [field snapshot](../public/data/targets.csv), T02 recorded `C = 56.620` and `P = 55.983` ms. The saving was 0.637 ms, or 1.13%. The ordinary connections that fell back under load were counted separately. They are a poor baseline because their timing depends on stock and availability.
 
-**Historical LuCI totals** pair `Control` and `Optimized` within each eligible interval. For a single endpoint, both interval means receive the same weight, `Optimized.N`. The resulting comparison uses only intervals with data on both sides. A graph of every valid handshake can include other intervals.
+**LuCI history** groups samples by target, WAN, outbound address, server address and port. An interval qualifies when both `Control` and `Optimized` have valid samples. For one target, both means receive the same weight, `Optimized.N` for that interval. A chart of all valid handshakes may include other intervals.
 
 **The public snapshot** pools both capture periods within each target first. It then averages the per-target millisecond differences and the per-target percentages separately. Business weighting uses that target's valid preferred count. Equal weighting assigns each eligible target a weight of one. A millisecond on a 40 ms path represents a larger percentage than a millisecond on a 160 ms path. Dividing two pooled means or averaging the trend points will give different results.
 
 <a id="probe"></a>
 
-## Probe benefit and retention
+<a id="probe-benefit-and-retention"></a>
 
-The daemon uses three types of background handshakes:
+## Probe gains and retest pass rate
 
 | Live statistics | Purpose | Historical comparison |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ The daemon uses three types of background handshakes:
 
 The target's live `gain_ms` is the difference between the last round's control and retest means when both are available. It can appear before any preferred business traffic. Compare probe evidence with `stats.optimized` and actual business history before judging an application.
 
-**Routine retention** = `100 × kept / checked`. The numerator counts retests that met the applicable cutoff again. The denominator counts graded retests. It excludes attempts that did not reach grading. In the field snapshot, 1,958 of 2,104 passed, or 93.06%. The [scheduled age experiment](stability.md) used a different comparison and denominator.
+**Retest pass rate** = `100 × kept / checked`. The numerator counts retests that met the current cutoff again. The denominator includes only graded retests. The field result was 1,958 passes out of 2,104 (93.06%). The [scheduled retest experiment](stability.md) used a different comparison and denominator.
 
 <a id="hit-rate"></a>
 

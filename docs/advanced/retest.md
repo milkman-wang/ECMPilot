@@ -1,16 +1,18 @@
 # Retests and changes over time
 
-A fast first sample may reflect a quiet moment. Retesting asks whether the same port remains competitive after the previous connection has cleared. This is a test of measured RTT persistence, with no knowledge of the physical route.
+A single fast handshake may reflect a quiet moment. Retest the port after the connection clears to see whether its timing advantage lasts. RTT alone cannot identify a physical route.
 
 ## Qualification timeline
 
 1. Record a valid SYN to SYN-ACK observation. Count retransmission or a missing handshake separately.
 2. Wait for the port to leave Conntrack and respect the 125-second reuse barrier. Do not keep redialing to test an idle interval.
-3. For a percentile candidate, compare the independent result with both relevant medians. A delayed or missing comparison is distinct from a measured failure.
+3. A percentile candidate must match or beat both the rolling median and the current random-control median. A missing or delayed control leaves the result undecided.
 4. Keep eligible ports out of allocation while occupied, reserved, excluded or cooling. With replacements, start rotating older quality records at 45 minutes. They expire at 60 minutes. A clean business handshake can refresh quality.
 
-## Interpret retention
+<a id="interpret-retention"></a>
 
-Use the same target and time range for `kept / checked`. When `checked` is zero the retention rate is unknown. Compare [port age groups](../results.md) and the control series. A simultaneous rise in both series can reflect congestion.
+## Interpret the retest pass rate
 
-The optional `validation_batches=2` study consumes part of the same probe budget without feeding the pool. See the [study schedule](../configuration.md#modes). Do not combine its delayed reconnects with ordinary production handshakes.
+Calculate the retest pass rate as `kept / checked` for one target and period. A zero denominator means there is no result yet. Compare [retest intervals](../results.md) with the simultaneous controls. If both groups slow down, check for congestion.
+
+[Scheduled retests](../configuration.md#modes) share the usual probe budget. Keep their results separate from live handshakes. Study ports stay out of the live pool.

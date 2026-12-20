@@ -4,7 +4,7 @@
 
 ## Share the probe budget
 
-With 3 targets, 96 initial attempts each require 288 starts. At a minimum 252 ms spacing the last start cannot occur before 72.324 seconds, even before cooldown and independent retests. Add targets in small batches with permission. Use 32 per target first to learn which one has sustained demand.
+Three targets need 288 initial probes, 96 each. With at least 252 ms between starts, the last one starts no earlier than 72.324 seconds after the first. Allow extra time for cooldown and retests. Add targets in small batches with a floor of 32 each, then identify the busy ones.
 
 ![Illustrative dashboard comparing available stock and fallbacks across targets](../assets/guide/en/overview.png)
 
@@ -79,6 +79,6 @@ config target 'busy_rpc'
 
 ## Verify and recover
 
-Activate one authorized endpoint at a time. Compare `fallback_empty` against `issued` and the lowest observed `available` during natural peaks. Inspect occupied and cooling ports, active probes and protection transitions. A positive stock reading taken later cannot rule out a gap at the allocation cursor.
+Enable one target at a time. During peak traffic compare the increases in `fallback_empty` and `issued` with the lowest observed `available`. Check occupied and cooling ports, active probes and load protection. A later positive count cannot rule out an empty slot at the time of assignment.
 
 Reduce that target's floor or disable the latest additions when probe work grows without useful coverage. Verify the earlier targets and established sessions. Keep the global rate and resource limits intact.

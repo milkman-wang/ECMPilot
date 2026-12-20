@@ -8,19 +8,26 @@
   <a href="docs/compatibility.md"><img src="https://img.shields.io/badge/OpenWrt%20%2B%20ImmortalWrt-24.10%20%7C%2025.12-008674" alt="OpenWrt and ImmortalWrt 24.10 and 25.12"></a>
 </p>
 
-[简体中文](README.zh-CN.md) · [Website and handbook](https://ecmpilot.nxtrace.org/en/) · [Install](docs/install.md) · [Configure](docs/configuration.md) · [Field results](docs/results.md) · [Download](https://github.com/nxtrace/ECMPilot/releases/latest)
+[简体中文](README.zh-CN.md) · [Handbook](https://ecmpilot.nxtrace.org/en/) · [Configuration](docs/configuration.md) · [Field results](docs/results.md)
 
-A long-lived TCP connection can spend hours on a slower route. Where a network hashes the five-tuple for equal-cost multipath (ECMP), another source port may reach the same service faster. ECMPilot measures that difference with TCP handshakes and keeps a pool of recently verified ports for new connections.
+A TCP tunnel can spend hours on a slow path. Where equal-cost multipath routing (ECMP) uses the source port to choose a path, a different port may lower handshake latency. ECMPilot tests ports on your current WAN and reserves faster ones for new proxy, tunnel and cross-region connections. Existing connections keep their NAT bindings.
 
-Choose an IPv4 address, TCP destination port and outbound device. Your router still chooses the WAN. ECMPilot matches after routing and works for both forwarded traffic and connections from the router. Existing flows keep their NAT bindings.
+## Check your setup
 
-**[Download the x86_64 kit](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0)** · [Check your router](docs/compatibility.md) · [First target](docs/install.md#first-target)
+| Requirement | What to check |
+| --- | --- |
+| System | OpenWrt or ImmortalWrt 24.10 or 25.12 with Linux 6.6+, fw4, nftables NAT and Conntrack |
+| Architecture | Published kits target x86_64. Allow 512 MiB RAM or more where possible. |
+| Network | The router must control outgoing source ports for matching new IPv4 TCP connections, forwarded or initiated locally. |
+| Service | Use a public IPv4 address or a hostname whose public IPv4 you can verify, a stable TCP port and permission for periodic short connections. |
+
+A public IPv4 address on the WAN is ideal. Behind CGNAT, a routed modem or multiple NAT layers, [verify external port mappings](docs/start/preflight.md) first. A dynamic public IP works. The pool rebuilds when it changes. One WAN is sufficient. PPPoE and server administration rights are optional. Selection may offer little benefit when latency differences do not persist or the application rarely reconnects.
+
+**[Check fit](https://ecmpilot.nxtrace.org/en/guide/fit)** · [Pre-installation checklist](docs/start/preflight.md) · [Tested firmware](docs/compatibility.md) · [Downloads and signatures](https://ecmpilot.nxtrace.org/en/download)
 
 ## When it helps
 
 A Beijing–Frankfurt tunnel showed RTT bands near 129 and 140 ms. The [original experiment](docs/guide/origin.md) kept the fastest open socket. ECMPilot selects source ports for future connections.
-
-Use it for a fixed TCP service that you operate or have permission to probe. Good candidates include regional RPC endpoints, remote-access gateways and tunnel servers. A service must tolerate periodic TCP connects that close without application data.
 
 - **Test first.** Start in observation mode and compare random controls with port retests. In this mode matched new flows use ordinary-range NAT.
 - **Enable per target.** Live mode assigns recently verified ports. No available port means immediate ordinary-range fallback. A shortage never queues an application connection.
@@ -34,11 +41,11 @@ The field observation was short and used random TCP probes as a reference. Resul
 
 [![Dashboard with two latency and connection charts](docs/assets/guide/en/overview.png)](docs/assets/guide/en/overview.png)
 
-*Sample data from the bilingual help update. The original v1.0.0 dashboards use Simplified Chinese.* [Mobile](docs/assets/screen/next-phone.png) · [Dark](docs/assets/guide/en/overview-dark.png) · [Port details](docs/assets/guide/en/ports.png) · [Classic](docs/assets/guide/en/classic.png)
+*LuCI 1.0.0-r2 · Sample data.* [Mobile](docs/assets/screen/next-phone.png) · [Dark](docs/assets/guide/en/overview-dark.png) · [Port details](docs/assets/guide/en/ports.png) · [Classic](docs/assets/guide/en/classic.png)
 
 ## Deploy
 
-[Choose a service](docs/start/prepare.md) → [Install](docs/install.md) → [Add one target](docs/start/first-target.md) → [Verify a new connection](docs/start/verify.md) → [Diagnose a miss](docs/troubleshooting/hits.md)
+[Check your setup](docs/start/preflight.md) → [Choose a service](docs/start/prepare.md) → [Install](docs/install.md) → [Add one target](docs/start/first-target.md) → [Verify a new connection](docs/start/verify.md) → [Diagnose a miss](docs/troubleshooting/hits.md)
 
 | Component | Purpose |
 | --- | --- |
@@ -46,13 +53,14 @@ The field observation was short and used random TCP probes as a reference. Resul
 | `luci-app-ecmp-optimizer` | Optional LuCI package with the Vue / Naive UI dashboard and classic fallback |
 | `ECMPilot-v1.0.0-x86_64.tar.gz` | Both APK and IPK packages, signed checksums and an installer |
 
-A fresh install is disabled. Use the [signed installer or LuCI](docs/install.md), then add a target in **Services → ECMPilot**. The initial release covers IPv4 TCP on tested Linux 6.6+ systems with fw4, nftables and Conntrack NAT. Plan for at least 512 MiB RAM on a comparable system and check available storage before enabling history. [Tested versions and limits](docs/compatibility.md).
+- **New installation.** The [v1.0.0 kit](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0) installs the core and optional LuCI at `1.0.0-r1`. The service starts disabled. Add a target under **Services → ECMPilot**.
+- **LuCI only.** The [1.0.0-r2 update](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) adds bilingual help. Both packages must already be at `1.0.0-r1`. Use the [update's own key and rollback instructions](docs/start/upgrade.md).
 
 ## Reference
 
 - [Algorithm, NAT boundaries and safety](docs/design.md)
 - [All UCI options](docs/configuration.md) · [Single WAN](examples/single-wan.uci) · [Multiple WANs](examples/multi-wan.uci)
-- [Verify, troubleshoot, roll back or uninstall](docs/install.md#troubleshooting)
+- [Troubleshooting](docs/install.md#troubleshooting) · [Rollback](docs/start/upgrade.md) · [Uninstall](docs/start/uninstall.md)
 - [Build from source](docs/build.md) · [Changes](CHANGELOG.md) · [Contribute](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md)
 
 Copyright © 2026 ECMPilot contributors. Project code is licensed under [GPL-3.0-only](LICENSE), without warranty. [Third-party licenses and corresponding source](NOTICE.md).

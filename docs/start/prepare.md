@@ -1,6 +1,6 @@
 # Choose the first service
 
-Start with one server that you control or have explicit permission to probe. You need the **remote IPv4 address, remote TCP port and existing egress device**. Keep a management session that can reach the router independently of the service you are changing.
+Choose a service that allows short connection probes. Note the **remote public IPv4 address, remote TCP port and current WAN**. For a hostname, check which IPv4 address the client actually uses.
 
 ## Follow the outer connection
 
@@ -9,14 +9,16 @@ Consider an application using a local proxy on `127.0.0.1:1080`. Its proxy clien
 ```text
 Application → 127.0.0.1:1080 → proxy client
                                   ↓ new TCP connection
-                           OpenWrt → chosen WAN → gateway:443
+                           OpenWrt → current WAN → gateway:443
 ```
 
 Use the gateway's real public IPv4 and `443`. The local listener, the website opened through the tunnel and the client's ephemeral port each identify a different part of the exchange. Confirm the outer transport in the client profile or server logs. The same configuration does not cover a QUIC or UDP tunnel.
 
 ![Remote IPv4, destination port and outgoing interface in the target editor](../assets/guide/en/first-target.png)
 
-The guide uses **WAN A**, logical interface `demo_a`, device `example-a` and `198.51.100.11:443`. These are illustrative. LuCI rejects documentation addresses. Replace all values with your authorized service. The screenshots show the bilingual LuCI update with example data. The original v1.0.0 kit has a Chinese interface.
+The guide uses **WAN A**, logical interface `demo_a`, device `example-a` and `198.51.100.11:443`. Use your own WAN and remote address. LuCI rejects documentation addresses.
+
+Screenshot from [LuCI 1.0.0-r2](../download.md#panel-update).
 
 ## Check which WAN carries the traffic
 
@@ -32,8 +34,8 @@ Look for `up`, a usable IPv4 address and `l3_device`. On PPPoE, the L3 device ca
 
 ## Check operational limits
 
-- Confirm permission for short TCP connections that close after the handshake. A server may log each one. Check rate limits and alert thresholds.
+- A server may log short connections even when they close right after the handshake. Check rate limits and alert thresholds.
 - Identify any matching source NAT rules or reserved port ranges. The plugin separates ports 61000–65535 from ordinary traffic on 1024–60999 for matching connections. [Check conflicts](../advanced/isolation.md).
-- Keep a backup of existing settings, the installed packages and trusted public keys. Do not test with your only management connection.
+- Keep a backup of existing settings, the installed packages and trusted public keys. Keep an independent management connection.
 
-Next, [check the firmware and storage](../compatibility.md), then [install the signed kit](../install.md).
+Complete the [pre-installation checklist](preflight.md), then [install the signed kit](../install.md).

@@ -4,7 +4,12 @@
 
 ## Published software
 
-v1.0.0 ships core and LuCI `1.0.0-r1` with panel API 1. The original panel uses Chinese labels. The bilingual help update shown in this handbook is packaged separately. Check `compatible` in [the snapshot](cli.md) before editing. A common API number alone cannot override package checks.
+| Use | Core | LuCI | Panel API |
+| --- | --- | --- | --- |
+| [Fresh install v1.0.0](../download.md) | `1.0.0-r1` | `1.0.0-r1`, Chinese | 1 |
+| [Bilingual LuCI update](../download.md#panel-update) | Keep `1.0.0-r1` | Update `1.0.0-r1` to `1.0.0-r2` | 1 |
+
+The update requires both original packages. Check `compatible` in [the snapshot](cli.md) before editing. Matching API numbers alone do not establish package compatibility.
 
 ## Schema files
 

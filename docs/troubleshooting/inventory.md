@@ -1,6 +1,6 @@
 # Available stock stays at zero
 
-Check the mode first. Observation can have candidates and usable reserve with no published slots. A gap at the next slot can also cause a fallback even when other slots are ready.
+Check the mode. Observe can have candidates and spares while the ready count stays at zero. In Live, an empty slot causes a fallback even when later slots are ready.
 
 ## Check locally
 
@@ -8,9 +8,9 @@ Check the mode first. Observation can have candidates and usable reserve with no
 ubus call ecmp-optimizer status
 ```
 
-1. Compare `available`, `spare`, `cooling`, `candidates` and `stock` for one target. No measurements leads to [probe diagnosis](probe.md).
+1. Compare `available`, `spare`, `cooling`, `candidates` and `stock` for one target. For missing measurements, [check probes](probe.md).
 2. A recent start, uplink change or reuse needs Conntrack release and a 125-second cooldown. Continuous distributions require independent retesting and another cooldown. A retry timer can extend both.
-3. Look for repeated bursts near a low-water mark. Check excluded ranges, occupied entries and the change in `fallback_empty`. A snapshot several minutes later cannot describe the exact cursor at issue time.
+3. Check for bursts as the pool runs low. Compare excluded ranges and busy ports with the increase in `fallback_empty`. A later snapshot cannot show which slot was available at the time.
 
 ## Recover and verify
 

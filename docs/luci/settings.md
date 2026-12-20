@@ -28,7 +28,7 @@ Open **Settings**. General options and excluded preferred ports go into a draft.
 
 ## Restore an earlier configuration
 
-Resolve the current draft first. Under **Maintenance → Saved versions**, identify a version by time and target count. **Restore** loads it into a preview. Check that the WAN device, endpoint and authorization are still valid before confirming. After canceling the preview, reset the draft to discard it.
+Resolve the current draft first. In **Maintenance → Saved versions**, choose a version by time and target count. **Restore** opens a preview. Check the WAN device, server address and port before confirming. After canceling, reset the draft to discard it.
 
 The management interface retains up to ten earlier versions. Back up separately before editing UCI by hand. On an apply failure, distinguish a confirmed return to the previous configuration from a request to verify configuration and service state. In the latter case, check the running core and target connectivity before submitting again. A configuration rollback leaves installed packages unchanged and cannot recover deleted history.
 
@@ -36,7 +36,7 @@ The management interface retains up to ten earlier versions. Back up separately 
 
 - To pause preferred assignments for one service, switch it to Observe. Probes and ordinary port isolation continue.
 - To restore the target's original NAT, disable the target and apply while the core is running. Verify a new connection before stopping the core. Stopping the core alone retains fallback isolation. For a stopped core see [Remove and withdraw](../start/uninstall.md).
-- **Restart** affects the entire service. During warm-up, matching flows use ordinary ports. Schedule maintenance when required and record the current counters first.
+- **Restart** affects the entire service. Record the current counters first. Matching new flows use ordinary ports during warm-up.
 - **Clear history** permanently deletes system, traffic and port history. Save necessary records first. Restoring configuration cannot undo this action.
 
-Both service actions require write access and a compatible running core. Enabling the service and enabling startup at boot are separate settings. See [Installation](../install.md).
+Enabling the service and starting it at boot are separate settings. See [Installation](../install.md).

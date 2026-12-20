@@ -1,8 +1,8 @@
 <script setup>
-import { Route, CircleCheck, ArrowRight, Settings2, ChartNoAxesCombined, LifeBuoy, Download } from '@lucide/vue'
+import { ClipboardCheck, CircleCheck, ArrowRight, Settings2, ChartNoAxesCombined, LifeBuoy, Download } from '@lucide/vue'
 defineProps({ zh: Boolean })
 const steps = [
-  ['start/prepare', Route, 'Choose a service', '选择业务', 'Check the remote endpoint and WAN.', '核对远端服务和既定出口'],
+  ['start/preflight', ClipboardCheck, 'Check your setup', '安装前检查', 'Check the router, WAN and service.', '核对设备、线路与业务'],
   ['install', Download, 'Install', '安装套件', 'Verify the kit for your firmware.', '按固件校验签名和套件'],
   ['start/first-target', Settings2, 'Add a target', '配置目标', 'Start in observation mode.', '开启观察，等待复测'],
   ['start/verify', CircleCheck, 'Open a new connection', '新建连接', 'Check that it got a preferred port.', '检查新连接是否命中'],

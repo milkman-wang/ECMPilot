@@ -1,10 +1,12 @@
 # Set up your first target
 
-Use the fixed endpoint and WAN you identified [before installation](prepare.md). This walkthrough assumes a clean installation and one service. The screenshots show an isolated example in the bilingual help update. The v1.0.0 kit uses the Chinese labels shown in parentheses.
+After the [pre-installation checks](preflight.md), start with one WAN and one remote service.
+
+Screenshots use [LuCI 1.0.0-r2](../download.md#panel-update).
 
 ## Open the target list
 
-Go to **Services → ECMPilot → Targets (目标管理)**. Select **Add (新增)**. The help update also offers **First target** when the list is empty.
+Go to **Services → ECMPilot → Targets (目标管理)**. Select **Add (新增)**.
 
 ![Empty target list with Add and First target actions](../assets/guide/en/empty.png)
 
@@ -30,7 +32,7 @@ Press **Save (保存)** in the editor. The draft should contain one new enabled 
 
 ## Enable the service
 
-Open **Settings (全局设置) → General**. Set **Core service** to **Enabled**. Leave the pool floor at 32 and the DNS interval at 30 minutes. That interval controls DNS checks, not the probe schedule.
+Open **Settings (全局设置) → General**. Set **Core service** to **Enabled**. Leave the pool floor at 32 and the DNS interval at 30 minutes. That interval applies only to DNS checks.
 
 ![Enabled service and default pool floor of 32 with two pending changes](../assets/guide/en/settings.png)
 
@@ -46,7 +48,7 @@ A simple save preserves a draft. It does not apply the configuration. If the rev
 
 ## Wait for eligible ports
 
-Open **Overview (运行概览)** and select the target. Startup explores 96 ports. A measured port needs to clear Conntrack and cool down for 125 seconds. In a continuous distribution, candidates also need an independent retest and another cooldown. Several targets share the same probe budget.
+Open **Overview (运行概览)** and select the target. Startup explores 96 ports. A measured port needs to clear Conntrack and cool down for 125 seconds. In a continuous distribution, candidates also need an independent retest and another cooldown. Starting several targets together can increase the wait.
 
 ![Example during cooldown with no settled history yet](../assets/guide/en/cooldown.png)
 
@@ -54,7 +56,7 @@ Check that valid exploration samples increase. Under **Observe**, the ready coun
 
 ![Probe gains present in Observe mode while business gains and allocations are still empty](../assets/guide/en/observe.png)
 
-The example has 1,536 retests and a 9.89% probe gain. It has no preferred business sample. These figures illustrate the dashboard and do not predict your result.
+The example has 1,536 retests and a 9.89% probe gain. It has no preferred business sample.
 
 ## Allow preferred allocations
 

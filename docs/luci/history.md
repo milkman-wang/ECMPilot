@@ -2,7 +2,7 @@
 
 [简体中文](../zh/luci/history.md) · [History and storage](../advanced/storage.md) · [Troubleshoot logs](../troubleshooting/logs.md)
 
-LuCI keeps history next to the relevant view. Start with the target's port records for one connection, or system events when several services change at once. [Saved versions](settings.md) handles configuration recovery separately.
+Start with port records for a single connection or system events when several services change at once. To recover configuration, open [Saved versions](settings.md).
 
 ## Find the right records
 
@@ -16,7 +16,7 @@ LuCI keeps history next to the relevant view. Start with the target's port recor
 
 ![An example target's event history with event filter, timestamp, target ID and event details](../assets/guide/en/history.png)
 
-Events describe changes. They do not include every handshake. A target list can show a friendly name while the event table uses an ID. Match the ID, WAN and remote endpoint before comparing similarly named services.
+Events record changes. The list may show a display name while an event uses the target ID. Check the WAN, server address and port before comparing similar names.
 
 ## Understand gaps and time zones
 
@@ -36,6 +36,6 @@ Each store has its own cap. Actual coverage can be shorter. A 30-day query canno
 1. Select **Export** under **Gains** or **Monitor**. Choose CSV or JSON and select **Gains** or **Probe cost**.
 2. Select a WAN, target and grouping. Start with 15-minute intervals by target to compare samples and fallbacks in a common window. Other options are the entire period, 1 h, 6 h and 1 d.
 3. For gains include Gain, Samples and Assignments. Record the selected weighting separately. For probe cost check bytes in and out, metered attempts and coverage. Use the [aggregation rules](../evaluation/metrics.md) when combining time windows. A simple average of percentages gives each window the same influence.
-4. Before sharing, select **Hide WAN IP**. It only removes outbound IPs. Check target domains, destination addresses, WAN names and timestamps separately. Protect unredacted exports.
+4. **Hide WAN IP** removes only the outbound address. Check the remaining fields against [security and privacy guidance](../development/security.md) before sharing.
 
-Exports contain aggregates. They omit full port events, individual raw samples and restorable configuration. **Clear history** permanently deletes local history. Preserve any records you need before using it. A read failure alone calls for diagnosis.
+Exports contain aggregates and cannot restore settings or full history. **Clear history** permanently deletes local records. For read failures, check the logs first.

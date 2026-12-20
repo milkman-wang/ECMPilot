@@ -2,18 +2,18 @@
 
 [简体中文](../zh/luci/ports.md) · [Target details](details.md) · [Pool sizing](../advanced/inventory.md)
 
-Open **Target details → Port pool**. These source ports are on the WAN side. The service still listens on its remote TCP port. Search by source port, filter by state, or sort by RTT, last verification or last use. The new UI shows details beside the list on wide screens. Tap a row on phones. Classic opens a separate detail dialog.
+Open **Target details → Port pool** to inspect WAN source ports. The remote service keeps its listening port. Search by source port or filter by state. Select a row to check RTT, last verification and last use.
 
 ![Example pool with 34 tracked ports including 31 ready, two spare and one cooling](../assets/guide/en/ports.png)
 
 ## Why the list is larger than the ready count
 
-The header reads **31 / 32** and the list contains **34** rows. The goal is 32 ready ports. The list includes reserves and other states that cannot be issued immediately.
+In the simulation, **31 / 32** means 31 ports are ready against a goal of 32. The **34** rows include two spares and one cooling port.
 
 | State | Available now? | What happens next |
 | --- | --- | --- |
 | Ready | Yes, in the assignment sequence | Matching new connections take slots in order. Sorting the view leaves that order unchanged |
-| Spare | Awaiting publication | Can fill a gap when eligible |
+| Spare | Waiting for a slot | Can fill a gap when eligible |
 | Cooling | No | Check the deadline and connection tracking |
 | Pending | No | Waiting for an independent retest, queued or in progress |
 | Busy | Already in use | Wait for release and cooldown |
@@ -32,6 +32,6 @@ The list covers tracked states for this target. Excluded ports are omitted. A no
 
 A port can have a measured RTT while cooling. The core enforces a 125-second cooldown and checks Conntrack, probe use and reservations. The quality check still applies when the timer ends. A qualifying live handshake without retransmission can refresh port quality. Staggered replacement starts after 45 minutes when suitable reserves exist. Quality expires 60 minutes after the qualifying measurement.
 
-Seeing both stock and an empty-pool fallback? Compare assignment and fallback increments for the same period. Unused slots retain their indices. The next slot may be vacant while later slots still contain ports. A refill after the fallback can also explain the count. A single snapshot cannot distinguish these cases.
+When fallbacks occur despite available stock, compare assignment and fallback counts for the same period. The next slot may be empty even though later ones still hold ports. A refill may also have occurred since the fallback.
 
-For recurring gaps, [check inventory](../troubleshooting/inventory.md), bursts of new connections, cooldowns, retest retention and protection status. Keep Conntrack intact and let the pool enforce reuse. An upstream NAT may rewrite the port again. [Verify it at the server](../troubleshooting/nat.md).
+For recurring gaps, [check inventory](../troubleshooting/inventory.md), bursts of new connections, cooldowns, retest pass rates and protection status. Leave Conntrack intact. An upstream NAT may rewrite the source port. [Verify it at the server](../troubleshooting/nat.md).

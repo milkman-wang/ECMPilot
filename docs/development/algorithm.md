@@ -12,6 +12,6 @@ In [quality.go](../../packages/ecmp-optimizer/quality.go), sort the `n` valid ob
 
 ## Reuse and failure
 
-A passing measurement is one input to [pool publication](../../packages/ecmp-optimizer/pool.go). Check tuple identity, occupation, cooldown, pending reservations and remaining lifetime. Never substitute a fresh connection for proof that the previous one retained its NAT mapping.
+A successful measurement is only one condition for [adding a port to the pool](../../packages/ecmp-optimizer/pool.go). The pool also checks the WAN and destination, existing mappings, cooldown, reservations and time to expiry. Check existing connections separately to verify their NAT bindings.
 
-At the cursor a miss is counted separately from an inactive lookup. Previously assigned slots stay consumed. The [business hit denominator](../evaluation/metrics.md#hit-rate) includes both forms of fallback. A control timeout supplies no RTT. Retain it in the failure count.
+The counters distinguish an empty slot at the cursor from an inactive pool. A slot can be assigned only once. The [business hit denominator](../evaluation/metrics.md#hit-rate) includes both forms of fallback. A control timeout supplies no RTT. Retain it in the failure count.

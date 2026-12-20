@@ -14,7 +14,7 @@ Open **Services → ECMPilot → Overview** in LuCI. Choose the WAN that carries
 | Traffic gain, Probe gain, Hit rate | Settled data for the selected 1 h, 6 h, 24 h or 7 d | Check the reporting cutoff and sample counts. The latest few minutes may still be pending |
 | Issued today, Probe traffic | Since midnight on the router. Traffic includes both directions | Changing the time range leaves the daily starting point unchanged. Incomplete coverage means some probes were unmetered |
 
-The screenshot uses synthetic data. A 24-hour hit rate of 97.85% includes 75 fallbacks. The 2,452 assignments shown for **today** cover a different period. Adding those numbers would give the wrong denominator. The 3,411 samples under Traffic gain count valid pairs.
+In this simulation, the 24-hour hit rate of 97.85% includes 75 fallbacks. The 2,452 assignments for **today** start at midnight. Combining those periods would give the wrong hit rate. The 3,411 traffic samples have matching controls.
 
 ## Follow one fresh connection
 
@@ -33,12 +33,12 @@ The default interval is 5 seconds. Other options are 10, 30 or 60 seconds, or pa
 
 ## Offline help and online docs
 
-The original v1.0.0 package uses Simplified Chinese and predates the built-in help shown here. The English screenshots and interactive example use the help-enabled UI, which follows the LuCI language. In either view, open **Help** to choose a topic. First-run links, field hints and alerts open the relevant instructions.
+The [luci-v1.0.0-r2 panel update](../download.md#panel-update) is for installations already running **1.0.0-r1 of both the core and panel**. After updating, open **Help** in Classic or New UI to choose a topic. Both views follow the LuCI language.
 
 ![Offline first-target instructions with related topics and an online documentation link](../assets/guide/en/help.png)
 
 <!-- interactive -->
 
-The short instructions ship with the panel. Selecting **Open docs** opens a fixed link for that language and topic in a new tab. The link omits the current LuCI address, target settings and form values. Visiting the website still makes a normal HTTPS connection.
+The panel includes offline help. Select **Open docs** to open the topic in a new tab. See [Security and privacy](../development/security.md).
 
 For the next check, choose [No hits](../troubleshooting/hits.md), [Empty pool](../troubleshooting/inventory.md) or [Latency is unchanged](../troubleshooting/benefit.md).

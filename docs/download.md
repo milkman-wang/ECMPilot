@@ -1,22 +1,38 @@
 # Download ECMPilot
 
-The signed x86_64 kit covers OpenWrt and ImmortalWrt 25.12 and 24.10. Check the [tested patch levels](compatibility.md) and `DISTRIB_ARCH` on the router before downloading.
+The signed kits support **x86_64 routers running OpenWrt or ImmortalWrt 24.10 or 25.12**. The router must control the outgoing source port for matching new IPv4 TCP connections. The service needs a verifiable public IPv4 address, a stable TCP port and permission for periodic short connections.
+
+A public IPv4 address on the WAN is ideal. Behind CGNAT, a routed modem or additional NAT layers, verify that port mappings stay consistent. If faster ports do not stay faster on retest, selection may offer no benefit.
+
+[Check fit](guide/fit.md) · [Pre-installation checklist](start/preflight.md) · [Tested versions](compatibility.md)
+
+## New installation
+
+**v1.0.0** includes the core and both LuCI views. Both packages are at `1.0.0-r1`. Use the same kit for a core-only installation. [Installation guide](install.md)
 
 <!-- interactive -->
 
+<a id="panel-update"></a>
+
+## LuCI update only
+
+**1.0.0-r2** adds English and Chinese help to both dashboards. The core and LuCI must **both** be installed at `1.0.0-r1` before updating. The installer updates only LuCI. Save drafts and keep a separate management connection open because reloading rpcd may sign you out. [Update and rollback](start/upgrade.md)
+
+<!-- panel -->
+
 ## Verify the publisher
 
-Use the [v1.0.0 release notes](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0) to check the SHA-256 fingerprint of `ecmpilot.pub` against a source you trust.
+Use a separate directory for each release. Download the archive, `SHA256SUMS`, `SHA256SUMS.sig` and `ecmpilot.pub` from the same release. Authenticate the release through a trusted channel and compare the output of `sha256sum ecmpilot.pub` with the fingerprint below.
 
-```text
-a3424eb46d8b6726abeee7c79cf1158807729b2d09e1dcab9bc6f26b0336700e
-```
+| Release and verification files | Public key SHA-256 |
+| --- | --- |
+| [Full kit v1.0.0](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0) | `a3424eb46d8b6726abeee7c79cf1158807729b2d09e1dcab9bc6f26b0336700e` |
+| [LuCI update 1.0.0-r2](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) | `cb749f79d16a702925dc2a7f47d1ea576309d4c8c80638bf44d3b386bb873937` |
 
-Keep `SHA256SUMS`, `SHA256SUMS.sig`, `ecmpilot.pub` and the archive together. The [installation guide](install.md) verifies the signature and the matching archive entry before extraction. Keep the previous packages and keys for [rollback](start/upgrade.md).
+The kits use different keys. Follow the matching guide to verify the signature and archive before unpacking. Stop if any check fails.
 
 ## Other downloads
 
-- [Manual with both languages](https://ecmpilot.nxtrace.org/ECMPilot-handbook.zip) · [SHA-256](https://ecmpilot.nxtrace.org/ECMPilot-handbook.zip.sha256) — unpack on your computer and open `index.html`. The manual has no executable scripts. Its checksum covers the document build, separate from the signed firmware packages.
-- [Disabled configuration examples](configuration.md) and [schemas](reference/versions.md).
-- [Reference packs](development/ai.md) and the [measurement data](results.md).
-- [Source archive and changelog](development/changes.md). The candidate LuCI language and help features shown in the guide are separate from the original v1.0.0 kit.
+- [Bilingual offline manual](https://ecmpilot.nxtrace.org/ECMPilot-handbook.zip) · [SHA-256](https://ecmpilot.nxtrace.org/ECMPilot-handbook.zip.sha256). Unpack and open `index.html`.
+- [Disabled configuration examples](configuration.md) · [JSON schemas](reference/versions.md)
+- [AI reference packs](development/ai.md) · [Field measurements](results.md) · [Source and release history](development/changes.md)

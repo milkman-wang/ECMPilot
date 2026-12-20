@@ -1,6 +1,6 @@
 # Missing history or stale status
 
-Check time and storage before clearing anything. A counter from the process and a chart of completed windows can legitimately cover different intervals.
+Check time and storage first. Process counters and charts may cover different periods.
 
 ## Check locally
 
@@ -17,4 +17,4 @@ ubus call ecmp-optimizer status
 
 ## Recover and verify
 
-After restoring space, check the next completed interval for new rows. Record missing coverage explicitly. Share only the error category, versions and redacted aggregate counts.
+After freeing space, check the next completed period for new records. Mark gaps as missing. Review [security and privacy](../development/security.md) before sharing.

@@ -1,6 +1,10 @@
 <script setup>
 import { defineAsyncComponent, computed, ref, onMounted, onUnmounted } from 'vue'
 const props = defineProps({ kind: String, zh: Boolean, compact: Boolean, defer: Boolean })
+const options = computed(() => {
+  if (props.kind === 'panel') return { panel: true }
+  return props.compact ? { compact: true } : {}
+})
 const host = ref()
 const visible = ref(!props.defer)
 let observer
@@ -8,7 +12,7 @@ const toolFiles = import.meta.glob(['./lab/*.vue','./research/Results.vue','./he
 const tools = Object.fromEntries(Object.entries(toolFiles).map(([name, load]) => [name.split('/').pop().replace('.vue',''), defineAsyncComponent(load)]))
 const component = computed(() => tools[{
   path:'PathLab', fit:'SelfCheck', research:'Results', help:'HelpDemo', compatibility:'Compatibility',
-  downloads:'Downloads', ai:'AiPacks', tasks:'TaskLinks', calculators:'Calculators'
+  downloads:'Downloads', panel:'Downloads', ai:'AiPacks', tasks:'TaskLinks', calculators:'Calculators'
 }[props.kind]])
 onMounted(() => {
   if (visible.value) return
@@ -22,6 +26,6 @@ onUnmounted(() => observer?.disconnect())
 </script>
 <template>
   <div ref="host" class="portal-tool" :class="['tool-'+kind, { waiting:!visible }]">
-    <component :is="component" v-if="visible && component" :zh="zh" v-bind="compact ? {compact:true} : {}"/>
+    <component :is="component" v-if="visible && component" :zh="zh" v-bind="options"/>
   </div>
 </template>

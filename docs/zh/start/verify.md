@@ -28,7 +28,7 @@ ubus call ecmp-optimizer status
 
 ## 先判断命中
 
-对同一时段取**增量**。`命中率 = issued / (issued + fallback_empty + fallback_inactive)`。分母为零表示没观察到匹配连接。带标记的探测和非初始报文不计入分母。
+在优选模式下，对同一时段取**增量**。`命中率 = issued / (issued + fallback_empty + fallback_inactive)`。分母为零表示没观察到匹配连接。带标记的探测和非初始报文不计入分母。
 
 ![概览显示命中率 97.66%、回退 12 次和当前可用 31 个端口](../../assets/guide/zh/hits.png)
 
@@ -42,8 +42,8 @@ ubus call ecmp-optimizer status
 
 图中**业务收益 8.70%** 来自 500 个有效业务样本。**探测收益 9.89%** 来自 1,536 次复测。原始状态里的 `gain_ms` 是上一轮对照与复测的均值差，不能当成业务收益。收到 SYN-ACK 后，认证或业务请求仍可能失败。
 
-分别观察空闲和繁忙时段，把重传、握手失败、回退和尾部延迟退化与平均值一起记录。[统计口径](../evaluation/metrics.md) · [收益不明显](../troubleshooting/benefit.md)。
+分别观察空闲和繁忙时段，把重传、握手失败、回退和尾部延迟退化与平均值一起记录。[统计方法与数据](../evaluation/metrics.md) · [收益不明显](../troubleshooting/benefit.md)。
 
 ## 恢复普通分配
 
-把当前目标改回「观察」可停止发放优选端口并保留测量。停用该目标可停止其定期检查。要完整撤销插件 NAT 行为，在维护窗口按[撤销步骤](uninstall.md)操作。不要清空 Conntrack。
+把当前目标改回「观察」可停止分配优选端口并保留测量。停用该目标并应用可撤销它的端口隔离。要完整撤销插件 NAT 行为，在维护窗口按[撤销步骤](uninstall.md)操作。不要清空 Conntrack。

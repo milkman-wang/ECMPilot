@@ -1,19 +1,19 @@
 export const tasks = {
   overview: ['Suitability', '适用条件',
-    'Decide whether a fixed TCP endpoint is a useful candidate. List the evidence still needed, including permission to probe, egress stability, NAT and new connection frequency.',
-    '判断固定 TCP 端点是否适合优选。列出仍需确认的探测许可、出口稳定性、上级 NAT 和新连接频率。'],
+    'Check firmware, architecture, WAN ownership and upstream port mappings. Separate installation support from likely gains for new IPv4 TCP connections. List any missing evidence and confirm permission to probe.',
+    '核对系统、架构、出口控制权和上游端口映射。分别判断能否安装、能否分配源端口、业务新建 IPv4 TCP 连接是否可能受益。列出待确认项和探测许可。'],
   install: ['First installation', '首次安装',
-    'Use the firmware family, patch level and architecture to choose a verified kit. Separate signature checks, observation, a single new connection, validation and recovery. Call out any unverified step.',
-    '根据系统、补丁版本和架构选择已验证套件。分开说明验签、观察、新建一次连接、验证与恢复。区分未验证步骤。'],
+    'Check firmware, architecture and existing packages. Distinguish the complete kit from the LuCI-only update. Separate signature checks, observation, a single new connection, validation and recovery. Call out any unverified step.',
+    '根据系统、架构和已装包版本区分全新安装与单独更新面板。分开说明验签、观察、新建一次连接、验证与恢复。区分未验证步骤。'],
   configuration: ['Review configuration', '核对配置',
     'Review a redacted configuration offline. Check inheritance, ranges, exclusions, source of DNS values and pending changes. Return a suggested minimal diff and rollback checks without applying it.',
     '离线核对脱敏配置。检查继承、区间、排除项、DNS 来源和草稿。列出最小修改建议及回退检查项，不执行变更。'],
   'multi-wan': ['Existing routes', '已有分流',
     'Trace how the selected logical WAN, current L3 device, destination and observed source tuple relate. List non-invasive checks. Leave routing policy and other services untouched.',
-    '梳理既定逻辑出口、当前三层设备、目的端点与实际源地址和端口的关系。只列无干扰核对项，保留路由策略与其他服务。'],
+    '梳理当前出口线路、三层设备、服务器地址和端口与实际源地址和端口的关系。只列无干扰核对项，保留路由策略与其他服务。'],
   optimization: ['Size the pool', '估算库存',
     'Estimate a floor from measured connection arrivals, bursts and refill time. Show the probe budget and cooldown separately. Explain why an empty front slot can coexist with available stock.',
-    '用实测新建速率、突发和补货时间估算库存下限。单列探测预算和冷却，解释库存非空但队首缺位的情况。'],
+    '用实测的每秒新建连接数、突发和补货时间估算库存下限。单列探测预算和冷却，解释库存非空但队首缺位的情况。'],
   diagnostics: ['Troubleshoot', '故障定位',
     'Given aggregate counters, separate missing traffic, observation mode, retries, stock gaps, upstream rewrites and measurement lag. Rank explanations by evidence and suggest one safe check for each.',
     '根据汇总计数区分业务未匹配、观察模式、重试、库存空位、上游改写及统计滞后。按证据排序，每项给出一条安全检查。'],
@@ -22,5 +22,5 @@ export const tasks = {
     '用配对窗口复核命中率分母和加权 RTT 变化。列出缺失配对、回退、失败及 P95 退化，说明随机探测对照的局限。'],
   development: ['Review a patch', '审查改动',
     'Map a proposed change to source files and version assumptions. Identify effects on allocation, recovery and privacy. Propose one isolated regression check for each affected invariant.',
-    '核对修改涉及的源码和版本前提。说明对端口发放、恢复和隐私的影响。每个受影响的约束给出一项隔离回归检查。']
+    '核对修改涉及的源码和版本前提。说明对端口分配、恢复和隐私的影响。每个受影响的约束给出一项隔离回归检查。']
 }

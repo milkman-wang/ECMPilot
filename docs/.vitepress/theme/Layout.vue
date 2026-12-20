@@ -49,7 +49,7 @@ onUnmounted(() => { observer?.disconnect(); clearTimeout(timer) })
   <SiteHeader/>
   <main v-if="page.isNotFound" id="main" class="missing wrap">
     <p>404</p><h1>Page not found · 找不到页面</h1>
-    <a class="primary" href="/en/start/here">Start here</a> <a class="secondary" href="/zh/start/here">从这里开始</a>
+    <a class="primary" href="/en/start/preflight">Quick start</a> <a class="secondary" href="/zh/start/preflight">快速开始</a>
   </main>
   <Home v-else-if="slug === 'index'"/>
   <main v-else id="main" class="reading" :class="{ standalone: !group }">

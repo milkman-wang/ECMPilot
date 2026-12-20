@@ -1,5 +1,11 @@
 # 更新记录
 
+## LuCI 1.0.0-r2 · x86_64
+
+已安装核心与面板 `1.0.0-r1` 的设备可单独更新 LuCI。新版与经典版均增加中英文帮助、首次配置和参数说明。核心、选路和目标配置保持不变。更新时 rpcd 会重载，请先保存草稿并保留独立管理连接。
+
+[下载与签名](../download.md#panel-update) · [更新与回退](../start/upgrade.md) · [正式发布](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) · [对应源码](https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/ECMPilot-LuCI-v1.0.0-r2-source.tar.gz)
+
 ## v1.0.0 · x86_64
 
 首个公开套件含 TCP 优选服务和两版 LuCI 界面，适用于 OpenWrt 与 ImmortalWrt，提供验签安装、普通回退和逐目标历史。原始双包版本均为 `1.0.0-r1`。
@@ -8,4 +14,4 @@
 
 ## 手册和面板
 
-双语手册、离线包及交互示例独立于软件套件发布。截图展示双语 LuCI 帮助更新。[发布列表](https://github.com/nxtrace/ECMPilot/releases)列出可用的独立面板包及对应核心要求。无需为了帮助链接替换核心。[仓库更新记录](../../../CHANGELOG.md)。
+双语手册与软件分开更新。[离线手册](../download.md#其他下载) · [仓库更新记录](../../../CHANGELOG.md)

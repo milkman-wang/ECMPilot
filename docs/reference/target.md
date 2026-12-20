@@ -52,7 +52,7 @@ Use a named `config target` section. Names have 1–32 ASCII letters, digits or 
 | Option | Type or values | Default | Effect and limits |
 | --- | --- | --- | --- |
 | `enabled` | `0 / 1` | `1` | Set 0 to keep the definition inactive. Examples explicitly disable targets. |
-| `mode` | `observe / pilot / live` | `main.mode` | Observe probes and isolates ordinary NAT. Pilot limits preferred use to test clients. Live accepts matching new IPv4 TCP. |
+| `mode` | `observe / pilot / live` | `main.mode` | Observe probes and isolates ordinary NAT. Pilot limits preferred use to test clients. Live assigns preferred ports to matching new IPv4 TCP connections. |
 | `pilot_source` | `IPv4` | `—` | Optional extra unicast source in pilot mode alongside the WAN address. Only original source ports 40171–40174 qualify. UCI only. |
 
 <a id="strategy"></a>

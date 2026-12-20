@@ -8,7 +8,7 @@
 
 ## Resources
 
-Cards show the latest snapshot. The trend chart reports service CPU and peak resident memory over time. In the example, 11.3 MiB is current service memory and 358.0 MiB is memory available to the system. Their warning thresholds work in opposite directions. The illustration uses synthetic values. See [measured costs](../evaluation/overhead.md) for device results.
+Cards show current values. Charts track CPU and peak memory over time. In this simulation, watch for a rise in service memory (11.3 MiB) or a drop in available system memory (358.0 MiB). Compare with [measured costs](../evaluation/overhead.md).
 
 | Protection metric | Warning | Hard pause |
 | --- | ---: | ---: |
@@ -33,7 +33,7 @@ Recovery requires five continuously healthy minutes per step. A hard pause first
 | Metered today | Metered attempts divided by all probe attempts. With partial coverage, the displayed byte total covers only metered probes |
 | WAN table | Bytes sent and received, retests and metering coverage over the selected period. The period may differ from today |
 
-When comparing with the [probe budget](../evaluation/calculators.md#budget), account for warm-up, early refills and throttling separately. Probe bytes do not measure application throughput. CPU use alone cannot determine forwarding latency.
+When estimating the [probe budget](../evaluation/calculators.md#budget), separate warm-up, early refills and throttling. For application throughput, check the traffic counters on the interface.
 
 ## Health and events
 

@@ -4,13 +4,13 @@
 
 ## Count physical connections
 
-A pool can serve thousands of queries with one handshake. Count new TCP sockets per minute on a gateway already reachable through the intended WAN. Keep the database private. Confirm health checks will not be flagged as failed logins. Exclude servers that impose penalties for short connections.
+One handshake can serve thousands of queries. Size the pool using new TCP connections to the gateway per minute. Keep the database private. Avoid gateways that log short probes as failed sign-ins or block their source.
 
 ![Demonstration of service load and connection tracking usage](../assets/guide/en/monitoring.png)
 
 ## Set the initial floor
 
-For a small connection pool, start with this disabled [single WAN template](../../examples/single-wan.uci). Use a 32-port floor, a fixed address and automatic grouping. Replace the address and device with authorized values and enable observation in LuCI. Leave retry and pool policies unchanged.
+For a small pool, start with the disabled [single-WAN template](../../examples/single-wan.uci). Enter the gateway address and device, set the floor to 32 and use a fixed address with automatic selection. Enable Observe in LuCI. Keep the current retry and pooling policies.
 
 ```uci
 config target 'rpc_gateway'
@@ -25,8 +25,10 @@ config target 'rpc_gateway'
     option dns 'fixed'
 ```
 
-## Verify a physical checkout
+<a id="verify-a-physical-checkout"></a>
 
-After [activation](../start/first-target.md), open a separate client with a fresh TCP connection. Compare `issued` and the service's connection counter. Report TCP RTT, TLS setup, authentication and the first read separately. Reusing an HTTP/2 stream or checking out a warm pool entry cannot test allocation.
+## Verify a new connection
+
+After [switching to Live](../start/first-target.md), open a fresh TCP connection from a separate client. Compare `issued` with the server’s connection count. Measure TCP, TLS, authentication and first read separately. An HTTP/2 stream or a pooled socket can reuse the existing port.
 
 Return to observation if measured TCP benefit is small. Disable the target to stop probes. Close the test client only and confirm the original pool still serves requests.

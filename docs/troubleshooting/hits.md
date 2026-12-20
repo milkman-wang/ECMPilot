@@ -10,8 +10,8 @@ nft list table ip ecmp_optimizer
 ```
 
 1. All three counters flat? Check socket reuse, IPv6, UDP, DNAT and the actual output device. Verify the remote address and port after any proxy or DNS change.
-2. An increase in `fallback_inactive` indicates no active assignment for this arrival. Check `observe`, `pilot` restrictions, warm-up, guard state and permit expiry.
-3. A rise in `fallback_empty` means the slot lookup missed. Inspect [stock and cooldown](inventory.md). A rise in `issued` means the local lookup succeeded. It does not prove the upstream port or final handshake.
+2. A rise in `fallback_inactive` means preferred assignments were inactive. Check for `observe`, `pilot` source restrictions, warm-up, protection or an expired assignment rule.
+3. A rise in `fallback_empty` means the next slot was empty. Check [stock and cooldown](inventory.md). A rise in `issued` confirms local assignment. Verify the port seen at the server and the handshake result separately.
 
 ## Recover and verify
 

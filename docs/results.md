@@ -2,7 +2,7 @@
 
 [简体中文](zh/results.md) · [Production case](practice/production.md) · [Run a local comparison](evaluation/experiment.md)
 
-An early deployment of core 0.2.0-r1 tracked 24 fixed IPv4 TCP endpoints across three uplinks for 2 h 41 min 03 s. **3,626 of 3,636 new connections used preferred ports.** Mean handshake RTT was **2.60 ms lower (4.15%)** than concurrent random probes, weighted by valid preferred business samples. One target's P95 rose despite a lower mean.
+An early deployment of core 0.2.0-r1 tracked 24 IPv4 TCP services on three WANs for 2 h 41 min 03 s. **3,626 of 3,636 new connections used preferred ports.** The average handshake took **2.60 ms less (4.15%)** than concurrent random probes, weighting targets by valid preferred handshakes. One target had a lower mean but a higher P95.
 
 All 3,636 connections received a SYN-ACK, including 10 that fell back to ordinary ports. Four involved retransmissions. There were zero recorded failures, timeouts or port conflicts. Of 2,104 graded independent retests, 1,958 qualified again (93.06%).
 
@@ -17,7 +17,7 @@ All 3,636 connections received a SYN-ACK, including 10 that fell back to ordinar
 | C | 2 | 110 / 110 | 100% | 94 / 176 | 4.50 ms | 3.50% |
 | All | 24 | 3,626 / 3,636 | 99.72% | 3,227 / 2,005 | 2.60 ms | 4.15% |
 
-All 24 targets had lower means and medians. For 21, either measure fell by at least 2%. That threshold describes effect size only. It carries no significance test and does not disable a target. P95 fell on 23 targets.
+All 24 targets had lower means and medians. P95 fell on 23. For 21 targets the mean or median fell by at least 2%. This threshold describes the size of the change. No significance test was run.
 
 **T02 had a 100% hit rate and a slower tail.** On 170 valid business samples and 72 controls, the mean fell from 56.620 to 55.983 ms. P95 rose from 75.772 to 76.520 ms, an increase of 0.748 ms. A workload sensitive to slow requests needs its own application measurements.
 
@@ -67,4 +67,4 @@ The first command returns `gain_ms` of about 2.598 and `gain_pct` of about 4.149
 | [Resources](public/data/resources.csv) · [Overhead](public/data/overhead.csv) · [LuCI](public/data/panel.csv) | Sampled resource use and separate UI measurements |
 | [Metadata](public/data/metadata.json) · [SHA-256](public/data/SHA256SUMS) | Versions, units, inclusion rules and file integrity |
 
-The site reads a static snapshot. It does not contact a router. The data omit addresses, ports, wall-clock times, providers, equipment and raw events. Published aggregates support recalculation of the weighted comparisons. They cannot reproduce individual packets, exact pooled quantiles or confidence intervals from raw observations.
+The aggregates allow the weighted comparisons to be recalculated. Exact pooled quantiles and confidence intervals based on individual observations require the underlying samples. [Data and privacy](development/security.md)

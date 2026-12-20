@@ -1,87 +1,86 @@
 <script setup lang="ts">
-import { computed, reactive, useId } from 'vue'
+import { computed, nextTick, reactive, ref, useId } from 'vue'
+import { assess, checkSteps } from './selfCheck.js'
 
 const props = defineProps<{ zh: boolean }>()
 const t = (zh: string, en: string) => props.zh ? zh : en
 const id = useId()
-const questions = computed(() => [
-  { key: 'protocol', label: t('业务协议', 'Traffic'),
-    options: ['IPv4 TCP', 'UDP / QUIC', 'IPv6'] },
-  { key: 'remote', label: t('目标地址与端口', 'Remote IP and port'),
-    options: [t('固定', 'Fixed'), t('域名可核对', 'DNS, verifiable'), t('无法固定', 'Unstable')] },
-  { key: 'wan', label: t('出口线路', 'WAN selection'),
-    options: [t('已确定', 'Known'), t('待核实', 'Unsure'), t('无法固定', 'Cannot pin')] },
-  { key: 'consent', label: t('TCP 探测许可', 'TCP probe permission'),
-    options: [t('已许可', 'Allowed'), t('待确认', 'Pending'), t('不允许', 'Prohibited')] },
-  { key: 'nat', label: t('上级 NAT', 'Upstream NAT'),
-    options: [t('无或保留端口', 'None / same port'), t('不确定', 'Unsure'), t('改写端口', 'Rewrites ports')] },
-  { key: 'frequency', label: t('新建连接', 'New connections'),
-    options: [t('经常新建', 'Frequent'), t('偶尔新建', 'Occasional'), t('长期复用', 'Long-lived')] },
-])
-const answers = reactive<Record<string, number>>({})
-const answered = computed(() => Object.keys(answers).length)
-function reset() {
-  for (const name of Object.keys(answers)) delete answers[name]
-}
-const result = computed(() => {
-  if (answered.value < questions.value.length) return null
-  const { protocol, remote, wan, consent, nat, frequency } = answers
-  const blocked: string[] = []
-  if (protocol !== 0) blocked.push(t('仅支持 IPv4 TCP。', 'Only IPv4 TCP is supported.'))
-  if (remote === 2) blocked.push(t('需明确目标 IPv4 和端口。', 'A fixed IPv4 address and port are required.'))
-  if (wan === 2) blocked.push(t('需先确定出口线路。', 'Pin the outbound WAN first.'))
-  if (consent === 2) blocked.push(t('未经许可，禁止探测。', 'Do not probe without permission.'))
-  if (blocked.length) return { label: t('暂不支持', 'Unsupported'), tone: 'ec-warning', reasons: blocked }
-
-  const verify: string[] = []
-  if (consent !== 0) verify.push(t('取得明确许可前保持停用。', 'Keep probing disabled until permission is confirmed.'))
-  if (remote !== 0) verify.push(t('核对当前 IPv4 与变更通知。', 'Check the current IPv4 address and DNS change notices.'))
-  if (wan !== 0) verify.push(t('核对实际出口与分流规则。', 'Confirm the actual WAN and routing policy.'))
-  if (nat !== 0) verify.push(t('核对服务端看到的源端口。', 'Compare source ports at the server.'))
-  const low = t('仅新建连接可用优选端口，已有连接保持原映射。', 'Only new connections can use selected ports. Open sessions keep their mapping.')
-  if (verify.length) {
-    if (frequency !== 0) verify.push(low)
-    return { label: t('建议验证', 'Verify first'), tone: 'ec-warning', reasons: verify }
-  }
-  if (frequency !== 0) return { label: t('收益有限', 'Limited benefit'), tone: '', reasons: [low] }
-  return {
-    label: t('推荐', 'Recommended'), tone: 'ec-success',
-    reasons: [t('先观察一个目标的 RTT 分布与复测保持率，再用新连接核对实际收益。', 'Start with one target in observe mode. Review RTT and recheck retention, then measure gains on new connections.')],
-  }
+const heading = ref<HTMLElement>()
+const steps = computed(() => checkSteps(t))
+const index = ref(0)
+const current = computed(() => steps.value[index.value])
+const showHelp = ref(false)
+const answers = reactive<Record<string, string>>({})
+const remaining = computed(() => current.value?.questions.filter(q => !answers[q.key]).length ?? 0)
+const progress = computed(() => {
+  const partial = current.value ? 1 - remaining.value / current.value.questions.length : 0
+  return (index.value + partial) / steps.value.length * 100
 })
+const result = computed(() => current.value ? null : assess(answers, t))
+
+async function go(step: number) {
+  index.value = step
+  showHelp.value = false
+  await nextTick()
+  heading.value?.focus({ preventScroll: true })
+  heading.value?.scrollIntoView({ block: 'start' })
+}
+function reset() {
+  for (const key of Object.keys(answers)) delete answers[key]
+  go(0)
+}
 </script>
 
 <template>
-  <div class="ec-tool ec-check">
+  <div class="ec-tool ec-check" :data-step="current ? index + 1 : 'result'">
     <div class="ec-toolbar">
-      <span>
+      <span ref="heading" class="ec-title" tabindex="-1" role="heading" aria-level="2">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
           <path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5Z"/>
           <path d="m8.5 12 2.5 2.5 5-5"/>
         </svg>
-        {{ t('本地自检', 'Local check') }} · {{ answered }} / {{ questions.length }}
+        {{ current ? (index + 1) + ' / ' + steps.length + ' · ' + current.title : t('自检结果', 'Your results') }}
       </span>
-      <button type="button" class="ec-reset" @click="reset">{{ t('重置', 'Reset') }}</button>
+      <div class="ec-actions">
+        <button v-if="current" type="button" class="ec-reset ec-help" :aria-expanded="showHelp"
+          :aria-controls="id + '-questions'" @click="showHelp = !showHelp">
+          {{ showHelp ? t('收起提示', 'Hide tips') : t('如何查看', 'How to check') }}
+        </button>
+        <button type="button" class="ec-reset ec-restart" @click="reset">{{ t('重置', 'Reset') }}</button>
+      </div>
     </div>
-    <div class="ec-progress" aria-hidden="true"><span :style="{width: (100 * answered / questions.length) + '%'}"/></div>
-    <div class="ec-questions">
-      <div v-for="question in questions" :key="question.key" class="ec-question"
-        role="group" :aria-labelledby="id + '-' + question.key">
-        <div :id="id + '-' + question.key" class="ec-label">{{ question.label }}</div>
-        <div class="ec-options">
-          <label v-for="(choice, index) in question.options" :key="index">
-            <input v-model="answers[question.key]" type="radio" :name="id + '-' + question.key" :value="index"/>
+    <div class="ec-progress" aria-hidden="true"><span :style="{ width: progress + '%' }"/></div>
+    <div v-if="current" :id="id + '-questions'" class="ec-questions">
+      <div v-for="q in current.questions" :key="q.key" class="ec-question" :data-key="q.key"
+        role="radiogroup" :aria-labelledby="id + '-' + q.key" :aria-describedby="showHelp ? id + '-hint-' + q.key : undefined">
+        <div :id="id + '-' + q.key" class="ec-label">{{ q.label }}</div>
+        <div class="ec-options" :class="{ 'ec-four': Object.keys(q.options).length === 4 }">
+          <label v-for="(choice, value) in q.options" :key="value">
+            <input v-model="answers[q.key]" type="radio" :name="id + '-' + q.key" :value="value"/>
             <span>{{ choice }}</span>
           </label>
         </div>
+        <p v-if="showHelp" :id="id + '-hint-' + q.key" class="ec-note">{{ q.hint }}</p>
       </div>
     </div>
-    <div class="ec-verdict" role="status" aria-atomic="true">
-      <template v-if="result">
-        <strong :class="result.tone">{{ result.label }}</strong>
-        <p v-for="reason in result.reasons" :key="reason">{{ reason }}</p>
+    <div v-else-if="result" class="ec-verdict" role="status" aria-atomic="true">
+      <div v-for="part in result.parts" :key="part.key" :data-part="part.key" :data-state="part.state">
+        <span class="ec-note">{{ part.title }}</span>
+        <strong>{{ part.label }}</strong>
+        <p v-for="reason in part.notes" :key="reason">{{ reason }}</p>
+      </div>
+    </div>
+    <div class="ec-footer">
+      <button v-if="index > 0" type="button" class="ec-back" @click="go(index - 1)">{{ t('上一步', 'Back') }}</button>
+      <template v-if="current">
+        <span class="ec-note" role="status">{{ remaining ? t('还差 ' + remaining + ' 项', remaining + ' left') : t('本步已完成', 'Step complete') }}</span>
+        <button type="button" class="ec-next" :disabled="remaining > 0" @click="go(index + 1)">
+          {{ index + 1 === steps.length ? t('看结果', 'Results') : t('下一步', 'Next') }}
+        </button>
       </template>
-      <p v-else class="ec-note">{{ t('仅在本页判断，不上传、不发起探测。', 'Answers stay on this page. No probes are sent.') }}</p>
+      <a v-else-if="result" class="ec-link" :href="t('/zh/', '/en/') + result.next[0]">
+        {{ result.next[1] }} <span aria-hidden="true">→</span>
+      </a>
     </div>
   </div>
 </template>
@@ -110,7 +109,8 @@ const result = computed(() => {
   justify-content: center;
   min-height: 44px;
   width: 100%;
-  padding: 6px;
+  padding: 6px 4px;
+  overflow-wrap: anywhere;
   font-size: 13px;
   line-height: 1.35;
   text-align: center;
@@ -128,26 +128,78 @@ const result = computed(() => {
   font-weight: 650;
 }
 .ec-options input:focus-visible + span { outline: 3px solid var(--ec-accent); outline-offset: 2px }
+.ec-options.ec-four { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.ec-toolbar .ec-title { scroll-margin-top: 100px; font-weight: 600; color: var(--vp-c-text-1) }
+.ec-title:focus { outline: none }
+.ec-actions { display: flex; align-items: center; gap: 4px }
+.ec-check .ec-actions .ec-reset { margin: 0; min-height: 44px }
+.ec-actions .ec-restart { color: var(--vp-c-text-2) }
+.ec-question .ec-note { grid-column: 1 / -1; overflow-wrap: anywhere }
+.ec-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px var(--ec-pad);
+  border-top: 1px solid var(--vp-c-divider);
+}
+.ec-footer .ec-note, .ec-link { margin-left: auto }
+.ec-footer :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  padding: 7px 16px;
+  color: var(--vp-c-text-1);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ec-footer .ec-back:hover, .ec-footer button:disabled { background: var(--vp-c-bg-soft) }
+.ec-footer button:disabled { color: var(--vp-c-text-2); cursor: not-allowed }
+.ec-footer .ec-next:enabled, .ec-footer .ec-link {
+  background: var(--vp-button-brand-bg, var(--vp-c-brand-3));
+  border-color: transparent;
+  color: var(--vp-button-brand-text, white);
+}
+.ec-footer :is(.ec-next:enabled,.ec-link):hover { background: var(--vp-button-brand-hover-bg, var(--vp-c-brand-2)) }
+.ec-link:focus-visible { outline: 3px solid var(--ec-accent); outline-offset: 3px }
 .ec-verdict {
-  padding: 16px var(--ec-pad);
-  border-radius: 0 0 15px 15px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ec-pad);
+  padding: 18px var(--ec-pad);
   background: var(--vp-c-bg-soft);
 }
-.ec-verdict strong { display: block; font-size: 18px; line-height: 1.4; font-weight: 650 }
-.ec-verdict p { color: var(--vp-c-text-2) }
-.ec-verdict strong + p { margin-top: 6px }
-@container tool (max-width: 625px) {
+.ec-verdict strong { display: block; font-size: 17px; line-height: 1.4; font-weight: 650; margin: 5px 0 }
+.ec-verdict [data-state="pass"] strong { color: var(--ec-positive) }
+.ec-verdict :is([data-state="review"], [data-state="stop"]) strong { color: var(--ec-caution) }
+.ec-verdict p { font-size: 13px; color: var(--vp-c-text-2) }
+.ec-verdict p + p { margin-top: 5px }
+@container tool (max-width: 685px) {
   .ec-question { grid-template-columns: minmax(0, 1fr); gap: 8px }
 }
-@container tool (max-width: 400px) {
-  .ec-options { gap: 5px }
-  .ec-options span { padding-inline: 3px; font-size: 13px; overflow-wrap: anywhere }
+@container tool (max-width: 560px) {
+  .ec-verdict { grid-template-columns: minmax(0, 1fr) }
+  .ec-verdict > div + div { padding-top: 10px; border-top: 1px solid var(--vp-c-divider) }
 }
-@container tool (max-width: 292px) {
-  .ec-options { grid-template-columns: 1fr }
+@container tool (max-width: 490px) {
+  .ec-options, .ec-options.ec-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px }
+  .ec-options label:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .ec-footer { gap: 6px; font-size: 13px }
+  .ec-footer :is(button, a) { padding-inline: 10px }
+  .ec-check .ec-toolbar { flex-wrap: wrap; gap: 0 6px; padding-block: 4px }
+  .ec-actions { margin-left: auto; gap: 0 }
+  .ec-check .ec-actions .ec-reset { padding-inline: 5px }
+  .ec-toolbar .ec-title { min-height: 36px; gap: 4px }
 }
 @media print {
   .ec-options { display: flex }
-  .ec-options input:not(:checked) + span { display: none }
+  .ec-options input:not(:checked) + span, .ec-footer button, .ec-footer .ec-note { display: none }
 }
 </style>

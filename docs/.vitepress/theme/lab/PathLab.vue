@@ -8,7 +8,7 @@ const id = useId()
 const root = ref<HTMLElement>()
 const params = ref({ ...scenarios[0] })
 const presets = computed(() => [
-  t('跨境多路径', 'Long haul'), t('低延迟', 'Low latency'),
+  t('跨境线路', 'Long haul'), t('低延迟', 'Low latency'),
   t('高抖动', 'High jitter'), t('无 ECMP', 'No ECMP'),
 ])
 const compactPresets = computed(() => [t('跨境', 'Long haul'), t('低延迟', 'Local'), t('高抖动', 'Jitter'), t('无 ECMP', 'No ECMP')])
@@ -22,10 +22,10 @@ const fields = computed(() => [
 const preset = computed(() => scenarios.findIndex(s => fields.value.every(f => s[f.key] === params.value[f.key])))
 const steps = computed(() => [
   t('普通连接', 'Baseline'), t('主动探索', 'Explore'), t('独立复测', 'Recheck'),
-  t('发放端口', 'Assign'), t('收益对比', 'Compare'),
+  t('分配端口', 'Assign'), t('收益对比', 'Compare'),
 ])
 const shortSteps = computed(() => [
-  t('普通', 'Start'), t('探索', 'Probe'), t('复测', 'Verify'), t('发放', 'Use'), t('对比', 'Result'),
+  t('普通', 'Start'), t('探索', 'Probe'), t('复测', 'Verify'), t('分配', 'Assign'), t('对比', 'Result'),
 ])
 const model = computed(() => simulate(params.value))
 const original = computed(() => model.value.ordinary(0))
@@ -207,7 +207,7 @@ const story = computed(() => {
   if (enabled.value && next.value?.kind === 'ordinary')
     return t('已建连接不变，下一条优先使用库存。', 'Existing connections stay put. The next one can use the pool.')
   if (next.value?.kind === 'fallback')
-    return t('可发端口已用尽，本次回退普通端口。', 'The pool is empty. This connection used a regular port.')
+    return t('库存已空，本次使用普通端口。', 'Pool empty. This connection used a regular port.')
   if (next.value?.kind === 'ordinary')
     return t('本次使用普通端口，仅比较两次握手。', 'Both handshakes used regular ports.')
   if (stage.value === 3)
@@ -223,7 +223,7 @@ const story = computed(() => {
 })
 </script>
 <template>
-  <section ref="root" class="ep-lab" :class="{ 'is-live': active }" :aria-label="t('TCP 路径实验', 'TCP path simulator')">
+  <section ref="root" class="ep-lab" :class="{ 'is-live': active }" :aria-label="t('TCP 路径模拟', 'TCP path simulator')">
     <header class="ep-top">
       <span class="ep-caption">
         <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
@@ -349,7 +349,7 @@ const story = computed(() => {
           <path d="m5 8 5 5 5-5" />
         </svg>
       </button>
-      <span class="ep-info">{{ t('分位策略', 'Percentile strategy') }}</span>
+      <span class="ep-info">{{ t('百分位策略', 'Percentile strategy') }}</span>
     </div>
     <div v-show="panel === 'settings'" :id="id + 'settings'" class="ep-panel">
       <div class="ep-inputs">
@@ -364,13 +364,13 @@ const story = computed(() => {
           {{ t('恢复默认', 'Reset defaults') }}
         </button>
       </div>
-      <p>{{ t('条件相同，源端口映射可复现。实验仅在浏览器内运行，不发送网络探测。',
-        'The same settings reproduce the same port mapping. The simulation runs locally and sends no probes.') }}</p>
+      <p>{{ t('保持其他参数不变，比较不同源端口的握手延迟。',
+        'Hold the other settings fixed to compare handshake times across ports.') }}</p>
     </div>
     <div v-show="panel === 'data'" :id="id + 'data'" class="ep-panel">
       <template v-if="panel === 'data'">
-        <p>{{ t('分位策略取最快的两成独立复测。图中为基础延迟，握手还受抖动影响。冷却时间已压缩。',
-          'The diagram shows base RTT. Jitter affects each handshake. The percentile strategy rechecks the fastest fifth after a compressed cooldown.') }}</p>
+        <p>{{ t('复测最快的两成端口。握手时延还受抖动影响。',
+          'The fastest fifth of ports are retested. Jitter affects individual handshake times.') }}</p>
         <div class="ep-table" tabindex="0" role="region" :aria-label="t('路径统计', 'Path statistics')">
           <table>
             <thead><tr><th>{{ t('路径', 'Path') }}</th><th>RTT (ms)</th><th>{{ t('探索', 'Explored') }}</th>
@@ -393,8 +393,8 @@ const story = computed(() => {
             </tr></tbody>
           </table>
         </div>
-        <p>{{ t('模拟汇总多轮复测。自动策略识别出快档时可直接筛选。单次握手差异无法证明实际路由或长期收益。',
-          'This model combines multiple recheck rounds. Auto mode can accept a distinct fast band directly. A single handshake cannot prove routing or lasting gains.') }}</p>
+        <p>{{ t('模拟结果汇总多轮复测。自动策略识别出快档时可直接选择快档端口。',
+          'The simulation combines multiple retest rounds. Auto can select ports directly from a distinct fast band.') }}</p>
       </template>
     </div>
   </section>

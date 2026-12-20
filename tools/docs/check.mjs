@@ -113,7 +113,8 @@ function privacy(file, bytes) {
   if (/-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:github_pat_|gh[pousr]_)[\w-]{20,}|(?:\/Users\/|\/home\/)[\w.-]+\//.test(body))
     fail('Private token or path in ' + file)
   if (/\.(?:md|csv|txt|html|uci)$/.test(file) || /(?:^|\/)data\/.+\.json$/.test(file)) {
-    for (const [ip] of body.matchAll(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g)) {
+    const addresses = body.replace(/(?<![\d.])(?:10\.0\.0\.0\/8|172\.16\.0\.0\/12|192\.168\.0\.0\/16|100\.64\.0\.0\/10)(?![\d.])/g, '')
+    for (const [ip] of addresses.matchAll(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g)) {
       if (!/^(?:192\.0\.2|198\.51\.100|203\.0\.113|127\.0\.0)\.\d+$/.test(ip)) fail('Review address in '+file)
     }
     if (/\b(?:FIXME|TODO)\b|@KEY_SHA256@/.test(body)) fail('Unresolved template in ' + file)

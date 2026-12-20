@@ -1,0 +1,60 @@
+{
+  "tag": "luci-v1.0.0-r2",
+  "url": "https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2",
+  "assets": [
+    {
+      "name": "ECMPilot-LuCI-v1.0.0-r2-source.tar.gz",
+      "size": 24205871,
+      "sha256": "fa8eaa9741a5f8c9346574d15c8703034fba4082769c3ae04e51af9526c27cf4",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/ECMPilot-LuCI-v1.0.0-r2-source.tar.gz"
+    },
+    {
+      "name": "ECMPilot-LuCI-v1.0.0-r2-x86_64.tar.gz",
+      "size": 8549480,
+      "sha256": "82132f6e206ae3dc59a1dd17678b239c3009292b717bdf4afcc160a280b1cd47",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/ECMPilot-LuCI-v1.0.0-r2-x86_64.tar.gz"
+    },
+    {
+      "name": "RELEASE.md",
+      "size": 2862,
+      "sha256": "1c64ffe6c0dbeebe823892d4d792058e3170ccac068c2bd8354c186f8803f2f2",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/RELEASE.md"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 667,
+      "sha256": "2bc3c22711142d6f9330a4a10df78f0ed4ac7e517399f1268d11dbb648e68d44",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/SHA256SUMS"
+    },
+    {
+      "name": "SHA256SUMS.sig",
+      "size": 142,
+      "sha256": "5940f37e3a9e283516bed1b3aa990d03f012a4795c344c58f48604a9993b8fd8",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/SHA256SUMS.sig"
+    },
+    {
+      "name": "ecmpilot.pub",
+      "size": 98,
+      "sha256": "cb749f79d16a702925dc2a7f47d1ea576309d4c8c80638bf44d3b386bb873937",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/ecmpilot.pub"
+    },
+    {
+      "name": "ecmpilot.rsa.pub",
+      "size": 625,
+      "sha256": "a6f46c6defa02b4183b591a8bf58711b9f0ce2f01ea1721cb26aa9824906e6df",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/ecmpilot.rsa.pub"
+    },
+    {
+      "name": "luci-app-ecmp-optimizer-1.0.0-r2-x86_64.apk",
+      "size": 2148654,
+      "sha256": "32327cbf26eff2100ae79573e0df74724390a9412406547dd5ce21c68ed220e1",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/luci-app-ecmp-optimizer-1.0.0-r2-x86_64.apk"
+    },
+    {
+      "name": "luci-app-ecmp-optimizer_1.0.0-r2_x86_64.ipk",
+      "size": 2147032,
+      "sha256": "7abfa9414644acced9e72f61c09ebbd94bbbdf3a938ccfc17de99e76ccda0499",
+      "url": "https://github.com/nxtrace/ECMPilot/releases/download/luci-v1.0.0-r2/luci-app-ecmp-optimizer_1.0.0-r2_x86_64.ipk"
+    }
+  ]
+}

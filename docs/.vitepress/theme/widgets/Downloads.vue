@@ -1,24 +1,26 @@
 <script setup>
 import { ref } from 'vue'
-import { ArrowUpRight, Check, Copy, Download, FileArchive, ShieldCheck } from '@lucide/vue'
+import { ArrowUpRight, Check, Copy, Download, ShieldCheck } from '@lucide/vue'
 import { copyText } from '../copy'
-import info from '../../../public/releases.json'
-defineProps({ zh:Boolean })
+import fullRelease from '../../../public/releases.json'
+import panelRelease from '../../../public/panel-release.json'
+const props = defineProps({ zh:Boolean, panel:Boolean })
+const info = props.panel ? panelRelease : fullRelease
 const asset = name => info.assets.find(a => a.name === name)
-const kit = asset('ECMPilot-' + info.tag + '-x86_64.tar.gz')
+const kit = info.assets.find(file => file.name.endsWith('-x86_64.tar.gz'))
 const copied = ref('')
 async function copy(entry) {
   try { await copyText(entry.sha256); copied.value = entry.name } catch { copied.value = 'error' }
 }
 </script>
 <template>
-  <section class="downloads" :aria-label="zh?'稳定版文件':'Stable release files'">
+  <section class="downloads" :aria-label="panel ? (zh?'面板更新文件':'LuCI update files') : (zh?'完整安装文件':'Full installation files')">
     <div class="release-row">
       <div>
-        <b>{{info.tag}} · x86_64</b>
+        <b>{{panel ? 'LuCI 1.0.0-r2' : info.tag}} · x86_64</b>
         <p>OpenWrt / ImmortalWrt · {{(kit.size/1048576).toFixed(2)}} MiB</p>
       </div>
-      <a class="primary" :href="kit.url" rel="noopener noreferrer"><Download :size="16"/>{{ zh?'下载套件':'Get kit' }}</a>
+      <a class="primary" :href="kit.url" rel="noopener noreferrer"><Download :size="16"/>{{ panel ? (zh?'下载更新':'Get update') : (zh?'下载套件':'Get kit') }}</a>
     </div>
     <div class="digest">
       <span>SHA-256</span>
@@ -40,7 +42,6 @@ async function copy(entry) {
     </details>
     <div class="more">
       <a :href="info.url" target="_blank" rel="noopener noreferrer">{{zh?'发布说明':'Release notes'}} <ArrowUpRight :size="16"/></a>
-      <a href="/ECMPilot-handbook.zip" download><FileArchive :size="17"/>{{zh?'离线手册':'Offline manual'}}</a>
     </div>
   </section>
 </template>

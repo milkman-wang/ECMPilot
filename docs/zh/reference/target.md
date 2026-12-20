@@ -52,7 +52,7 @@
 | 参数 | 类型或取值 | 默认 | 作用与限制 |
 | --- | --- | --- | --- |
 | `enabled` | `0 / 1` | `1` | 0 表示保留定义并停用。示例中显式停用。 |
-| `mode` | `observe / pilot / live` | `main.mode` | observe 仍探测且隔离普通 NAT。pilot 限定验证客户端。live 为匹配的新建 IPv4 TCP 发放。 |
+| `mode` | `observe / pilot / live` | `main.mode` | observe 仍探测且隔离普通 NAT。pilot 限定验证客户端。live 为匹配的新建 IPv4 TCP 连接分配优选端口。 |
 | `pilot_source` | `IPv4` | `—` | pilot 除当前出口地址外可追加的单播源。原始源端口限 40171–40174。仅 UCI。 |
 
 <a id="strategy"></a>

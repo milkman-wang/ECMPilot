@@ -33,7 +33,7 @@ const views = computed(() => [
   ['histogram', t('直方图', 'Histogram')],
   ['cdf', 'CDF'],
   ['trend', t('时段趋势', 'Trend')],
-  ['age', t('时间衰减', 'Retests')],
+  ['age', t('复测间隔', 'Retests')],
   ['stock', t('库存回退', 'Inventory')],
   ['resource', t('资源变化', 'Resources')]
 ])
@@ -117,7 +117,7 @@ const plot = computed(() => {
     return {
       heading: cdf ? t('低于该 RTT 的比例', 'Share below each RTT') : t('握手 RTT 分布', 'Handshake RTT distribution'),
       labels: [pref, ctrl], unit: '%', ticks: [0, 50, 100, 150, end], end, axis: 'ms',
-      note: t('全体有效握手，各自归一', 'All valid handshakes, normalized separately'),
+      note: t('两组分别计算样本占比', 'Share of valid handshakes in each group'),
       rows: histogram.map(r => {
         p = (cdf ? p : 0) + r.preferred
         c = (cdf ? c : 0) + r.control
@@ -136,16 +136,16 @@ const plot = computed(() => {
       note: t('斜纹为未采集时段', 'Hatching marks a gap in capture'),
       rows: trend.map(r => ({ x: (r.from_s + r.to_s) / 2, label: interval(r), window: r.window,
         from: r.from_s, to: r.to_s, values: [r[key]],
-        detail: r.paired_targets + t(' 站 · ', ' targets · ') + r.preferred_matched + ' / ' + r.control_matched }))
+        detail: r.paired_targets + t(' 个目标 · ', ' targets · ') + r.preferred_matched + ' / ' + r.control_matched }))
     }
   }
   if (view.value === 'age') {
     if (study.value === 'single') {
       return {
-        heading: t('原快档端口再次命中快档', 'Return to the fast band'),
-        labels: [t('原快档', 'Previously fast'), t('新随机', 'Fresh random')], unit: '%',
+        heading: t('重连后进入快档的比例', 'Share in the fast band after reconnecting'),
+        labels: [t('原快档端口', 'Previously fast'), t('随机新端口', 'New random ports')], unit: '%',
         ticks: [5, 15, 30, 45, 60], end: 60, axis: 'min',
-        note: t('单站独立实验，分组互斥', 'Separate single-endpoint test, disjoint cohorts'),
+        note: t('单目标，各组端口不同', 'One target with distinct ports per group'),
         rows: reconnect.map(r => ({ x: r.delay_min, label: r.delay_min + ' min',
           values: [percent(r.fast_again, r.fast_n), percent(r.fresh_fast, r.fresh_n)],
           detail: r.fast_again + '/' + r.fast_n + ' · ' + r.fresh_fast + '/' + r.fresh_n }))
@@ -153,10 +153,10 @@ const plot = computed(() => {
     }
     const keep = study.value === 'graded'
     return {
-      heading: keep ? t('复测低于同期随机中位数', 'Retests below the control median') : t('复测改善', 'Retest reduction'),
-      labels: [keep ? t('保持率', 'Retention') : statName.value], unit: '%',
+      heading: keep ? t('优质端口复测通过率', 'Retest pass rate for selected ports') : t('复测改善', 'Retest reduction'),
+      labels: [keep ? t('通过率', 'Pass rate') : statName.value], unit: '%',
       ticks: [0, 900, 1800, 2700, 3600], end: 3600, axis: 'min', scale: 60,
-      note: t('14 站独立研究，按计划间隔', 'Separate 14-target study, planned delays'),
+      note: t('14 个目标，按计划间隔分组', '14 targets grouped by scheduled delay'),
       rows: ages.map(r => ({ x: r.delay_s, label: r.delay_s + ' s',
         values: [keep ? percent(r.kept, r.graded) : r[measure.value + '_equal_pct']],
         detail: keep ? r.kept + ' / ' + r.graded : r.valid_pairs + t(' 对 · 目标等权', ' pairs · equal targets') }))
@@ -210,7 +210,7 @@ const table = computed(() => {
     const stock = view.value === 'stock'
     return {
       headers: [t('目标', 'ID'), t('出口', 'Uplink'), ...(stock
-        ? [t('可发', 'Ready'), t('目标值', 'Goal'), t('优选', 'Issued'), t('缺货', 'Miss'), t('未启用', 'Inactive')]
+        ? [t('可用', 'Ready'), t('目标值', 'Goal'), t('优选分配', 'Assigned'), t('缺货', 'Miss'), t('未启用', 'Inactive')]
         : [t('对照 ms', 'Control ms'), t('优选 ms', 'Preferred ms'), t('改善', 'Gain') + valueName.value,
            t('有效优选', 'Valid preferred'), t('有效对照', 'Valid controls')])],
       body: ranked.value.map(r => [r.target, r.group, ...(stock
@@ -244,9 +244,9 @@ const table = computed(() => {
       <label v-if="view === 'age'">
         <span>{{ t('实验', 'Study') }}</span>
         <select v-model="study">
-          <option value="graded">{{ t('14 站保持率', '14 targets · retention') }}</option>
-          <option value="gain">{{ t('14 站改善', '14 targets · reduction') }}</option>
-          <option value="single">{{ t('单站快档', 'Single endpoint') }}</option>
+          <option value="graded">{{ t('14 个目标 · 复测通过率', '14 targets · pass rate') }}</option>
+          <option value="gain">{{ t('14 个目标 · 延迟改善', '14 targets · RTT reduction') }}</option>
+          <option value="single">{{ t('单目标 · 快档占比', 'One target · fast band') }}</option>
         </select>
       </label>
       <label v-if="view === 'resource'">
@@ -295,7 +295,7 @@ const table = computed(() => {
         <div class="annotation">
           <template v-if="view === 'stock'">
             <b>{{ count(summary.issued) }} / {{ count(summary.total) }} · {{ t('回退', 'Fallback') }} {{ summary.fallback }}</b>
-            <span>{{ t('库存取期末，回退为累计值', 'Final stock, cumulative fallbacks') }}</span>
+            <span>{{ t('期末库存与累计回退次数', 'Final stock and total fallbacks') }}</span>
           </template>
           <template v-else>
             <b>{{ count(summary.preferred) }} / {{ count(summary.control) }}</b>
@@ -307,7 +307,7 @@ const table = computed(() => {
       <div class="legend">
         <template v-if="view === 'rtt'"><span class="control">{{ t('随机对照', 'Control') }}</span><span>{{ t('优选', 'Preferred') }} · ms</span></template>
         <template v-if="view === 'gain'"><span>{{ t('改善', 'Faster') }}</span><span class="loss">{{ t('变慢', 'Slower') }}</span></template>
-        <template v-if="view === 'stock'"><span>{{ t('可发 / 目标值', 'Ready / goal') }}</span><span class="loss">{{ t('回退次数', 'Fallbacks') }}</span></template>
+        <template v-if="view === 'stock'"><span>{{ t('可用 / 目标值', 'Ready / goal') }}</span><span class="loss">{{ t('回退次数', 'Fallbacks') }}</span></template>
         <small>{{ visible.length }} / {{ ranked.length }} {{ t('个目标', 'targets') }}</small>
       </div>
       <div class="row-list" :class="view">

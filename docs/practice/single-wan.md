@@ -14,11 +14,11 @@ ubus call network.interface.wan status
 
 Use the logical interface name in `wan` and the reported `l3_device` in `device`. The server must see the expected egress address. When an upstream gateway translates source ports unpredictably, [check NAT first](../troubleshooting/nat.md).
 
-![Example target editor with a WAN, an IPv4 address and a remote TCP port](../assets/guide/en/first-target.png)
+![Add target in LuCI 1.0.0-r2](../assets/guide/en/first-target.png)
 
 ## Start with observation
 
-Use the [first target walkthrough](../start/first-target.md) or adapt the sections below. Set a floor of 32 because arrivals are sparse. Keep `auto` so that continuous results require a retest. Leave DNS fixed while testing one address. Replace the example values, preview the changes and enable the service and just this target in `observe`. Observation starts real probes and ordinary-port isolation.
+Follow the [first target walkthrough](../start/first-target.md) or adapt the sections below. For a small number of connections, start with a floor of 32, a fixed address and `auto` selection. Preview the changes and enable only the service and this target in `observe`. Probes begin and matching connections use ordinary ports.
 
 [Download example](../../examples/single-wan.uci) · Service and targets are disabled. Replace reserved addresses and device names before enabling.
 
@@ -47,7 +47,7 @@ config target 'gateway'
 1. Check that valid exploration samples grow. Wait for the 125-second cooldown and any required retest. Observation can still show zero available slots.
 2. Change only the target to `live` and apply. Wait for available ports. Record `issued`, `fallback_empty` and `fallback_inactive` with `ubus call ecmp-optimizer status`.
 3. Keep the first session and start another physical TCP connection. Check the server for a new accept. With no competing arrivals, a rise of 1 in `issued` and unchanged fallbacks means a slot was consumed.
-4. In a closed window, [compare matched business and control RTT](../start/verify.md). A single connection can demonstrate assignment. It cannot establish a persistent latency gain.
+4. After the period closes, [compare live handshakes with random controls](../start/verify.md). One connection can confirm assignment. Look at several periods to see whether the gain lasts.
 
 ![Illustrative dashboard with preferred hits, ordinary fallback and available slots](../assets/guide/en/hits.png)
 

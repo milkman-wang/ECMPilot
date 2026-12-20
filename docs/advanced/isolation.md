@@ -1,6 +1,6 @@
 # Keep NAT ranges separate
 
-The plugin acts after route selection on matching new IPv4 TCP traffic. One source port cannot identify two simultaneous connections with an identical public tuple. Both allocation and probing must account for earlier connections and reservations.
+After routing selects the WAN, ECMPilot handles matching new IPv4 TCP connections. Concurrent connections from one WAN address to the same server and port need distinct source ports. Reserve existing mappings before enabling probes and assignments.
 
 ## Reserve existing mappings
 
@@ -13,6 +13,6 @@ Check port forwards, inbound services, hairpin rules and other source NAT polici
 
 ## Observe a collision safely
 
-Read `nft list table ip ecmp_optimizer` and the affected target's `conflicts` and `fallback_empty` counters. A fallback can simply mean the slot is missing. Check whether the server actually sees the assigned port. [Diagnose upstream rewriting](../troubleshooting/nat.md).
+Run `nft list table ip ecmp_optimizer` and check the target’s `conflicts` and `fallback_empty` counters. An empty slot can also cause a fallback. Compare the assigned port with the one seen by the server to [check for upstream rewriting](../troubleshooting/nat.md).
 
 Disable only the affected target during a conflict. Review exclusions and the remaining capacity before enabling it again. Do not flush Conntrack. Stopping the whole process leaves ordinary isolation until [withdrawal](../start/uninstall.md).

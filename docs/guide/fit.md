@@ -1,22 +1,42 @@
 # Is my network a good fit?
 
-The most useful test is whether the same source port tends to retain its advantage on the next connection. Check these six conditions before making any changes. The checklist runs locally and needs no address or credentials.
+Pick one service and follow its **actual outbound connection**. Answers stay on this page. The check sends no data or probes.
+
+<a id="six-checks"></a>
 
 <!-- interactive -->
 
-## Six checks
+## Step 1. Check the system and device
 
-| Check | What to look for |
-| --- | --- |
-| Transport | The outer connection is IPv4 TCP. UDP, QUIC and IPv6 are outside this release. |
-| Endpoint | One server IPv4 address and TCP port remain stable during the test. |
-| Egress | The router sees these connections leave on the same device and IPv4 address. |
-| Permission | The server operator allows repeated TCP handshakes with no application data. |
-| Upstream NAT | If another device rewrites ports, verify the public tuple at the service. |
-| New connections | A new remote TCP connection is created often enough to use the pool. |
+In LuCI, open **Status → Overview** for the firmware and RAM. Read `DISTRIB_ARCH` in `/etc/openwrt_release`.
+
+- The public kit supports `x86_64` on stable OpenWrt and ImmortalWrt 24.10 and 25.12. The ARM64 candidates are unreleased. Other systems, releases and architectures are outside the release scope.
+- Aim for at least 512 MiB of total RAM and over 256 MiB available under normal load. With 256 MiB or less in total, probing may fail to resume after a pressure pause. See [system requirements](../compatibility.md).
+
+## Step 2. Identify who controls egress
+
+Find the device that forwards or initiates the connection. This could be a main gateway, a side router performing source NAT, or a router running the proxy client. A device cannot help when traffic bypasses it, it only bridges or monitors traffic, or it cannot set the source port.
+
+Check the WAN IPv4 address under **Network → Interfaces**. A single WAN works. A dynamic public address requires fresh measurements after each change. For [multiple WANs](../practice/multi-wan.md), confirm the actual exit for this target.
+
+With a private or shared WAN address, an upstream NAT gateway, CGNAT or nested NAT, [verify the public mapping](../troubleshooting/nat.md) first. Match repeated connections by time and target using authorized server records. Keep the target disabled if reusing a source port produces unstable public addresses or ports. Even a fixed rewrite needs verification across probes and real traffic.
+
+## Step 3. Check the service and permission
+
+Open the proxy, VPN, remote access or application client settings. Find the **outer IPv4 TCP** connection and confirm its public destination IPv4 address, TCP port and WAN. UDP, QUIC and IPv6 are outside scope. For a hostname, [verify the public IPv4 address in use](../practice/dynamic-ip.md). Select that address manually if DNS returns more than one. Keep the target disabled if the endpoint or WAN cannot be pinned.
+
+The service operator must allow periodic TCP handshakes followed by immediate close. Observe mode also sends probes. Keep probing disabled until authorized. See [choose a service](../start/prepare.md).
+
+## Step 4. Estimate opportunities
+
+Count new outer TCP connections. A tunnel can carry thousands of requests while offering only one chance to choose a port. Existing connections stay in place.
+
+Check whether handshake latency differences between source ports recur on the same WAN and target. The service operator may be able to verify the public IP and port seen at the peer. A preserved port alone does not guarantee lower latency.
 
 ## Read the result
 
-A fixed endpoint with predictable egress and repeated fresh connections is a good candidate. Use observation first to check RTT bands and retest retention. A second NAT, changing IP or uncertain exit needs verification. A tunnel that stays open for months has few chances to benefit. Without permission, or with an unsupported transport, keep probes disabled.
-
-A reliable port mapping alone cannot guarantee an improvement. [Compare measurements](../evaluation/metrics.md) before increasing stock.
+| Finding | Next step |
+| --- | --- |
+| System compatibility | For a supported system with enough resources, continue to the [preflight checks](../start/preflight.md). |
+| Network readiness | Before enabling a target, verify source port control, predictable egress, a stable endpoint, probe permission and a reliable mapping. Resolve any unknowns first. |
+| Expected benefit | No measurements yet? [Test for a gain](../evaluation/experiment.md). With frequent new connections and repeatable latency bands, observe one target and [compare real handshakes with concurrent controls](../evaluation/metrics.md). Infrequent reconnects or no clear gap [limit the potential benefit](../troubleshooting/benefit.md). |

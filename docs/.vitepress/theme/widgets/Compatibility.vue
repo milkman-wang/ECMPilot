@@ -15,15 +15,14 @@ const architectures = ['x86_64','aarch64_generic','aarch64_cortex-a53','aarch64_
 const verified = computed(() => versions[firmware.value]?.[family.value])
 const available = computed(() => verified.value && arch.value === 'x86_64')
 const result = computed(() => {
-  if (firmware.value === 'other' || family.value === 'other')
-    return [t('Unsupported','不支持'), t('The v1.0.0 installer accepts only the two listed systems and release families.', 'v1.0.0 安装器只接受列出的两个系统及对应版本系列。')]
+  if (firmware.value === 'other' || family.value === 'other' || family.value === 'SNAPSHOT')
+    return [t('Unsupported','不支持'), t('Choose a supported stable release of OpenWrt or ImmortalWrt.', '请选择支持的 OpenWrt 或 ImmortalWrt 稳定版。')]
   if (!verified.value || arch.value === 'other')
-    return [t('Unverified','未验证'), t('There is no verified kit for this combination. Do not install an x86_64 package by analogy.', '此组合没有验证过的套件。请勿套用 x86_64 安装包。')]
-  const release = firmware.value + ' ' + verified.value + ' · ' + arch.value
+    return [t('Unverified','未验证'), t('No verified kit for this architecture. Check DISTRIB_ARCH.', '此架构暂无可用套件，请核对 DISTRIB_ARCH。')]
   if (!available.value)
-    return [t('QEMU verified · unpublished','仿真已验证 · 未发布'), release + t(' passed isolated ARM64 tests. Physical devices and performance are unverified.', ' 通过 ARM64 隔离测试，实板与性能尚未验证。')]
-  return [t('Verified in a VM','虚拟机已验证'), release + ' · ' + (family.value === '25.12' ? 'APK' : 'IPK') +
-    t('. Confirm the kernel and package feeds for other patch levels.', '。其他补丁版本需另核对内核及软件源。')]
+    return [t('No ARM64 release','ARM64 暂未发布'), t('An x86_64 package cannot be installed on this device.', '该设备不能使用 x86_64 安装包。')]
+  const release = firmware.value + ' ' + verified.value + ' · ' + arch.value
+  return [t('Supported','支持安装'), t('Verified on ', '已验证 ') + release + ' · ' + (family.value === '25.12' ? 'APK' : 'IPK')]
 })
 </script>
 <template>

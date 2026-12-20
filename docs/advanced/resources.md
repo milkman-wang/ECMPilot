@@ -4,10 +4,10 @@ All targets share a single probe schedule. The normal limit is 4 in flight, with
 
 ## Read the guard state
 
-See the [warning and pause thresholds](../design.md#load-protection). Three successive warnings reduce concurrency to 2 and spacing to 505 ms. A hard threshold pauses probing immediately. An unreadable Conntrack ceiling also triggers a pause. Each step toward recovery requires 5 healthy minutes. Recovery from pause passes through the reduced rate.
+Check the [warning and pause thresholds](../design.md#load-protection). Three consecutive warnings allow at most two probes at once, with at least 505 ms between starts. A hard limit or an unreadable Conntrack ceiling pauses probing immediately. Each recovery step needs five healthy minutes, first from paused to reduced speed, then back to normal.
 
 Three consecutive failures or retransmissions for a target can defer that target by 15 minutes. Check `retry_after` before interpreting a quiet target as global load protection.
 
 ## Reduce work safely
 
-Inspect [monitoring](../luci/monitoring.md) for service CPU, the busiest core's soft interrupts, free memory and connection tracking. Separate a short cold-start peak from sustained growth. Stagger target activation, reduce unnecessary targets with their owner's approval and keep stock floors proportional to demand. Preserve all protection thresholds. Compare with the [measured overhead](../evaluation/overhead.md).
+In [Monitoring](../luci/monitoring.md), check service CPU, peak per-core soft IRQ load, available memory and Conntrack usage against [measured overhead](../evaluation/overhead.md). For sustained load, stagger activation, remove unnecessary targets and size each pool for demand. Keep protection thresholds in place.

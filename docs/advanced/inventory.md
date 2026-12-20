@@ -1,10 +1,10 @@
 # Plan ready inventory
 
-The floor is the desired number of ready source ports per target. Active connections, cooling ports, unanswered retests and quality records outside the published slots are separate. Size for bursts of **new TCP sockets**.
+Size the pool for bursts of **new TCP connections**. The floor is the number of source ports you want ready for each target. Count active, cooling, pending and spare ports separately.
 
 ## Refill budget
 
-The usual cycle starts 15 minutes after a batch completes. Demand can bring it forward. Cold start explores 96 ports first, then at most 32 per additional initial batch up to 512. These ceilings for subsequent batches are shared with scheduling and capacity checks.
+A new batch normally starts 15 minutes after the previous one finishes. Demand can trigger an earlier refill. Warm-up starts with 96 ports and can add batches of up to 32, for a total of 512. The table shows the limits for routine batches.
 
 | Ready relative to target | Controls | Retests | Fresh |
 | --- | ---: | ---: | ---: |
@@ -16,4 +16,4 @@ The usual cycle starts 15 minutes after a batch completes. Demand can bring it f
 
 A qualifying miss or sustained pressure can double the target through 32, 64 and 128. Sustained surplus for a day can halve it, down to the configured floor. A floor of 128 removes this room to shrink.
 
-Use the [calculator](../evaluation/calculators.md#inventory) with a measured replenishment gap. Inspect `spare` alongside `available`. If total inventory is high but the next slot is empty, that connection falls back immediately. A larger floor cannot guarantee a populated first slot. [Investigate a stock gap](../troubleshooting/inventory.md).
+Enter the measured time between refills in the [calculator](../evaluation/calculators.md#inventory). Check both `available` and `spare`. A connection falls back if the next slot is empty, even when later slots contain usable ports. [Investigate a stock gap](../troubleshooting/inventory.md).

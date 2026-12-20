@@ -4,7 +4,7 @@
 
 ## Identify the outer socket
 
-Check the proxy's remote peer while a tunnel is active. The local listener accepts application connections. ECMPilot needs the remote IPv4 and TCP port visible to OpenWrt. A CDN, a second proxy or a load-balanced endpoint can change that peer. Require permission for short unauthenticated TCP handshakes. Check connection limits and service-side alarms first.
+With the tunnel active, identify the remote IPv4 address and TCP port visible to OpenWrt. The application connects to the local proxy, while ECMPilot matches the remote gateway. A CDN, another proxy or a load balancer can change the peer. Check gateway limits and alerts for short connections.
 
 ![Example details showing one remote endpoint and the selected WAN](../assets/guide/en/details.png)
 
@@ -36,6 +36,6 @@ config target 'tunnel'
 
 ## Test and recover
 
-Open another authorized client session using a separate tunnel process. Keep the original tunnel active. Opening another tab or sending WebSocket Ping can reuse the same socket. Verify a new server-side accept and [one assignment](../start/verify.md). Compare matched handshake samples separately from application round trips.
+Keep the original tunnel open and start a separate client process for a new tunnel. Opening a tab or sending WebSocket Ping can reuse the existing socket. Check for a new connection at the server and [confirm the assignment](../start/verify.md). Compare handshake times separately from application round trips.
 
 When source ports are rewritten or connection limits are tight, disable this target and apply. Close only your temporary client. Keep the existing proxy, routes and sessions.

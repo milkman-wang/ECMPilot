@@ -26,19 +26,19 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def fetch(url, digest, dest):
+def download(url, dest):
     subprocess.run(["curl", "-q", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
                     "--retry", "3", "--max-time", "120", "--max-filesize", "67108864",
                     "--output", dest, url], check=True)
-    if sha(dest) != digest:
-        raise ValueError(f"Archive hash mismatch: {url}")
+    return sha(dest)
 
 
 def prepare_disk(tmp, base, board, cpu):
     # The ext4 images have a FAT boot partition. Ignore the fwtool trailer
     # outside the first gzip stream, after authenticating the entire download.
     compressed = tmp / "image.gz"
-    fetch(base + board["image"], board["sha256"], compressed)
+    if download(base + board["image"], compressed) != board["sha256"]:
+        raise ValueError("Firmware hash mismatch")
     decoder = zlib.decompressobj(31)
     with compressed.open("rb") as src, (tmp / "system.img").open("wb") as dest:
         while chunk := src.read(65536):
@@ -63,7 +63,7 @@ def prepare_disk(tmp, base, board, cpu):
                         "status", "disabled"], cwd=tmp, check=True)
 
 
-def prepare_bundle(tmp, base, board, args, version):
+def prepare_bundle(tmp, base, board, args, version, result):
     ci = tmp / "ci"
     dist = ci / "dist"
     dist.mkdir(parents=True)
@@ -77,18 +77,38 @@ def prepare_bundle(tmp, base, board, args, version):
     feed = ci / "feed"
     feed.mkdir()
     dirs, jobs = {}, {}
-    for rel, digest in board["feeds"].items():
+    for rel in board["feeds"]:
         folder, name = rel.rsplit("/", 1)
         sub = dirs.setdefault(folder, f"repo{len(dirs)}") if name.endswith((".apk", ".adb")) else ""
         path = feed / sub / name
         path.parent.mkdir(exist_ok=True)
-        jobs[path] = (base + rel, digest)
+        jobs[path] = rel
+    rolling = f"packages/{args.arch}/"
+    changed_ipk = {}
+    digests = result["dependencies"] = {}
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(fetch, url, digest, path) for path, (url, digest) in jobs.items()]
-        for future in futures:
-            future.result()
+        futures = {rel: pool.submit(download, base + rel, path) for path, rel in jobs.items()}
+        for rel, future in futures.items():
+            digest = digests[rel] = future.result()
+            if digest == board["feeds"][rel]:
+                continue
+            # Only architecture feeds roll between point releases. The guest
+            # authenticates APK indexes and checks changed IPKs before install.
+            if not rel.startswith(rolling) or not rel.endswith((".ipk", ".apk", "/packages.adb")):
+                raise ValueError(f"Archive hash mismatch: {rel}")
+            print("Verifying updated feed file in guest:", rel, digest, flush=True)
+            if rel.endswith(".ipk"):
+                repo, filename = rel.removeprefix(rolling).split("/")
+                changed_ipk.setdefault(repo, []).append(f"{digest} {filename}\n")
+    for repo, changed in changed_ipk.items():
+        folder = feed / ("signed-" + repo)
+        folder.mkdir()
+        for name in ("Packages.gz", "Packages.sig"):
+            rel = rolling + repo + "/" + name
+            digests[rel] = download(base + rel, folder / name)
+        (folder / "changed").write_text("".join(changed))
     (feed / "SHA256SUMS").write_text("".join(
-        f"{digest}  {path.relative_to(feed)}\n" for path, (_, digest) in jobs.items()))
+        f"{digests[rel]}  {path.relative_to(feed)}\n" for path, rel in jobs.items()))
     shutil.copyfile(HERE / "guest.sh", ci / "guest.sh")
     env = dict(os.environ, GOOS="linux", GOARCH="arm64", CGO_ENABLED="0",
                GOWORK="off", GOTOOLCHAIN="local", GOPROXY="off", GOFLAGS="")
@@ -225,7 +245,7 @@ def main():
             tmp = Path(work)
             print("Preparing", expect, flush=True)
             prepare_disk(tmp, base, board, cpu)
-            result["packages"] = prepare_bundle(tmp, base, board, args, version)
+            result["packages"] = prepare_bundle(tmp, base, board, args, version, result)
             cmd, stage = qemu(tmp, args.system, cpu)
             print("Starting", cmd[cmd.index("-machine") + 1], flush=True)
             result.update(console(tmp, cmd, stage, expect))
@@ -236,7 +256,7 @@ def main():
         args.output.write_text(json.dumps(result, indent=2) + "\n")
         # The host-side artifact uploader runs outside the build container.
         args.output.chmod(0o644)
-        print(json.dumps(result))
+        print(json.dumps({k: v for k, v in result.items() if k != "dependencies"}))
 
 
 if __name__ == "__main__":

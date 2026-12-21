@@ -30,6 +30,19 @@ trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "CI_FAILURE $phase $rc"; logread | gr
         apk add --no-network --repositories-file /tmp/ci/repos conntrack ip-full kmod-veth tc-full kmod-netem kmod-sched-prio
     else
         opkg print-architecture | grep -Fq "arch $DISTRIB_ARCH "
+        for repo in signed-*; do
+            [ -d "$repo" ] || continue
+            gzip -dc "$repo/Packages.gz" > "$repo/Packages"
+            usign -V -P /etc/opkg/keys -m "$repo/Packages" -x "$repo/Packages.sig"
+            while read -r digest filename; do
+                awk -v file="$filename" -v sum="$digest" -v name="${filename%%_*}" '
+                    /^Package:/ {pkg=$2; path=""; hash=""}
+                    /^Filename:/ {path=$2; sub(/^\.\//,"",path)}
+                    /^SHA256sum:/ {hash=$2}
+                    pkg==name && path==file && hash==sum {ok=1; exit}
+                    END {exit !ok}' "$repo/Packages" || { echo "Unsigned or mismatched IPK: $filename"; exit 1; }
+            done < "$repo/changed"
+        done
         opkg install ./*.ipk
     fi
 )

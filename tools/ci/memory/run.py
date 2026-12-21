@@ -39,7 +39,10 @@ def fetch(item):
         "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "15",
         "--max-time", "100", "--output", dest, url,
     ], check=True)
-    if digest and sha(dest) != digest:
+    # OpenWrt can rebuild an IPK in a rolling userspace feed without
+    # renaming it. setup.sh checks the signed current filename/hash pair.
+    rebuilt_ipk = dest.suffix == ".ipk" and dest.parent.name in ("base", "extra")
+    if digest and sha(dest) != digest and not rebuilt_ipk:
         raise ValueError(f"Unexpected SHA-256 for {dest.name}")
 
 
@@ -108,7 +111,9 @@ def prepare(args, work):
             archive.add(path, arcname=path.relative_to(payload).as_posix(), recursive=False)
     with (work / "results.img").open("wb") as f:
         f.truncate(24 << 20)
-    evidence = {"image": image["image"], "disk": sha(disk), "payload": hashes}
+    rebuilt = {path.name: {"baseline": expected, "download": sha(path)}
+               for _, path, expected in downloads if path.suffix == ".ipk" and sha(path) != expected}
+    evidence = {"image": image["image"], "disk": sha(disk), "payload": hashes, "rebuilt_ipks": rebuilt}
     (args.output / "inputs.json").write_text(json.dumps(evidence, indent=2) + "\n")
 
 

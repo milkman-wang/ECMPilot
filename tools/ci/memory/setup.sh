@@ -24,7 +24,15 @@ dependencies() {
             usign -V -P /etc/opkg/keys -m "$dir/Packages" -x "$dir/Packages.sig"
             for file in "$dir"/*.ipk; do
                 digest=$(sha256sum "$file" | cut -d ' ' -f 1)
-                grep -Fqx "SHA256sum: $digest" "$dir/Packages"
+                filename=${file##*/}
+                awk -v want="$filename" -v hash="$digest" '
+                    /^Package: /   { name = $2; file = ""; sum = "" }
+                    /^Filename: /  { file = $2 }
+                    /^SHA256sum: / { sum = $2 }
+                    file == want && sum == hash && index(file, name "_") == 1 { found = 1 }
+                    END { exit !found }
+                ' "$dir/Packages" || { echo "Unsigned filename or digest: $filename $digest"; exit 1; }
+                echo "Index verified: $filename $digest"
             done
         done
         opkg install "$PWD"/feed/*/*.ipk

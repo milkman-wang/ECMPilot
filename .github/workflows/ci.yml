@@ -10,8 +10,14 @@ permissions:
 
 jobs:
   check:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      arm: ${{ steps.matrix.outputs.arm }}
+      x86: ${{ steps.matrix.outputs.x86 }}
     env:
       CGO_ENABLED: "0"
       GOWORK: "off"
@@ -35,6 +41,11 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
           fi
+      - id: matrix
+        if: startsWith(github.ref, 'refs/heads/codex/verified-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/matrix.py
       - name: Build both dashboards
         working-directory: packages/luci-app-ecmp-optimizer-next
         run: |
@@ -42,8 +53,11 @@ jobs:
           npm run build
       - name: Build packaging tools
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y build-essential meson ninja-build cmake pkg-config libssl-dev zlib1g-dev zstd fakeroot
+          # Use only Ubuntu archives. Optional third-party feeds on hosted runners
+          # are not needed by any package built or tested here.
+          apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_opts[@]}" update -q
+          sudo apt-get "${apt_opts[@]}" install -y build-essential meson ninja-build cmake pkg-config libssl-dev zlib1g-dev zstd fakeroot
           tools/host-tools.sh "$RUNNER_TEMP/host"
           echo "$RUNNER_TEMP/host" >> "$GITHUB_PATH"
       - name: Assemble the independent help update
@@ -100,14 +114,12 @@ jobs:
 
   arm64:
     needs: check
-    if: startsWith(github.ref, 'refs/heads/codex/verified-platforms-') || startsWith(github.ref, 'refs/heads/codex/verified-arm-')
+    if: needs.check.outputs.arm != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix:
-        system: [ow24, ow25, iw24, iw25]
-        arch: [aarch64_generic, aarch64_cortex-a53, aarch64_cortex-a72, aarch64_cortex-a76]
+      matrix: ${{ fromJSON(needs.check.outputs.arm) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -140,18 +152,12 @@ jobs:
 
   x86-router:
     needs: check
-    if: startsWith(github.ref, 'refs/heads/codex/verified-platforms-') || startsWith(github.ref, 'refs/heads/codex/verified-memory-')
+    if: needs.check.outputs.x86 != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        ram: [256, 384, 512, 1024]
-        version: [25.12.7]
-        mode: [memory]
-        include:
-          - { ram: 1024, version: 25.12.7, mode: upgrade }
-          - { ram: 1024, version: 24.10.8, mode: upgrade }
+      matrix: ${{ fromJSON(needs.check.outputs.x86) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -170,8 +176,11 @@ jobs:
           VERSION: ${{ matrix.version }}
           MODE: ${{ matrix.mode }}
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 seabios acl
+          # Use only Ubuntu archives. Optional third-party feeds on hosted runners
+          # are not needed by any package built or tested here.
+          apt_opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_opts[@]}" update -q
+          sudo apt-get "${apt_opts[@]}" install -y --no-install-recommends qemu-system-x86 seabios acl
           if [[ -c /dev/kvm ]]; then sudo setfacl -m "u:$(id -u):rw" /dev/kvm; fi
           opts=()
           if [[ "$MODE" == upgrade ]]; then opts+=(--upgrade); fi

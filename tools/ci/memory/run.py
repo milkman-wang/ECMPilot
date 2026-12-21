@@ -146,9 +146,12 @@ def boot(args, work):
     ]
     (args.output / "qemu.json").write_text(json.dumps(cmd, indent=2) + "\n")
     distro = IMAGES[args.version]["distribution"]
-    prompt = f"root@{distro}:".encode()
+    # procd may start askconsole before the hostname is set. setup.sh
+    # checks the actual distro, kernel, release and package architecture.
+    prompt = re.compile(rb"root@(?:\(none\)|OpenWrt|ImmortalWrt):[^#\r\n]*#")
     print(f"{distro} {args.version} {args.ram} MiB, {accel}, no NIC", flush=True)
-    end = time.monotonic() + (1050 if args.upgrade else 1730)
+    start = time.monotonic()
+    end = start + (1050 if args.upgrade else 1730)
     env = {"PATH": os.environ["PATH"], "HOME": str(work), "TMPDIR": str(work), "LC_ALL": "C"}
     with (args.output / "serial.log").open("wb") as log, selectors.DefaultSelector() as sel:
         vm = subprocess.Popen(cmd, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -157,7 +160,7 @@ def boot(args, work):
             sel.register(vm.stdout, selectors.EVENT_READ)
             buf, phase = b"", 0
             while True:
-                if time.monotonic() > end:
+                if time.monotonic() > (end if phase == 2 else start + 150):
                     raise TimeoutError(f"Guest timeout, console phase {phase}")
                 if not sel.select(5):
                     continue
@@ -171,8 +174,8 @@ def boot(args, work):
                     vm.stdin.write(b"\r")
                     vm.stdin.flush()
                     phase, buf = 1, b""
-                if phase == 1 and prompt in buf:
-                    command = b"umask 077; mkdir /root/ci && cd /root/ci && tar xf /dev/vdb && sh guest.sh; sync; poweroff\r"
+                if phase == 1 and prompt.search(buf):
+                    command = b"sleep 4; umask 077; mkdir /root/ci && cd /root/ci && tar xf /dev/vdb && sh guest.sh; sync; poweroff\r"
                     for offset in range(0, len(command), 8):
                         vm.stdin.write(command[offset:offset+8])
                         vm.stdin.flush()

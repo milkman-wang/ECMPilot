@@ -133,6 +133,35 @@ def export(work, output):
                 shutil.copyfileobj(archive.extractfile(item), f)
 
 
+def send_line(vm, sel, log, line):
+    # Module loading can drop serial input. Never execute a partial command.
+    for attempt in range(3):
+        if attempt:
+            vm.stdin.write(b"\x15")  # discard the unsubmitted line
+            vm.stdin.flush()
+            time.sleep(0.2)
+        for char in line:
+            vm.stdin.write(bytes([char]))
+            vm.stdin.flush()
+            time.sleep(0.025)
+        echoed = b""
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            if not sel.select(0.25):
+                continue
+            data = os.read(vm.stdout.fileno(), 16384)
+            if not data:
+                raise RuntimeError("QEMU exited before the console was ready")
+            log.write(data)
+            log.flush()
+            echoed = (echoed + data)[-8192:]
+            if echoed.endswith(line):
+                vm.stdin.write(b"\r")
+                vm.stdin.flush()
+                return
+    raise RuntimeError("Serial command echo mismatch")
+
+
 def boot(args, work):
     kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
     accel, cpu = ("kvm", "host") if kvm else ("tcg", "max")
@@ -160,7 +189,7 @@ def boot(args, work):
             sel.register(vm.stdout, selectors.EVENT_READ)
             buf, phase = b"", 0
             while True:
-                if time.monotonic() > (end if phase == 2 else start + 150):
+                if time.monotonic() > (end if phase == 3 else start + 150):
                     raise TimeoutError(f"Guest timeout, console phase {phase}")
                 if not sel.select(5):
                     continue
@@ -175,17 +204,19 @@ def boot(args, work):
                     vm.stdin.flush()
                     phase, buf = 1, b""
                 if phase == 1 and prompt.search(buf):
-                    command = b"sleep 4; umask 077; mkdir /root/ci && cd /root/ci && tar xf /dev/vdb && sh guest.sh; sync; poweroff\r"
-                    for offset in range(0, len(command), 8):
-                        vm.stdin.write(command[offset:offset+8])
-                        vm.stdin.flush()
-                        time.sleep(0.025)
-                    phase = 2
+                    # Wait on the host, before typing anything into the guest.
+                    time.sleep(8)
+                    send_line(vm, sel, log, b"umask 077; mkdir /root/ci && cd /root/ci")
+                    time.sleep(0.5)
+                    send_line(vm, sel, log, b"tar xf /dev/vdb && sh guest.sh; sync; poweroff")
+                    phase, buf = 2, b""
+                if phase == 2 and b"CI_STAGE boot" in buf:
+                    phase = 3
                 if b"CI_STAGE " in buf:
                     for text in re.findall(rb"CI_STAGE ([a-z0-9_-]+)\r?\n", buf):
                         print("Guest:", text.decode(), flush=True)
                     buf = buf[buf.rfind(b"\n")+1:]
-            if vm.wait(timeout=10) or phase != 2:
+            if vm.wait(timeout=10) or phase != 3:
                 raise RuntimeError("Unexpected QEMU exit")
         finally:
             if vm.poll() is None:

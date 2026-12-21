@@ -154,14 +154,20 @@ def qemu(tmp, system, cpu, icount):
     else:
         model, dev, uart = ("raspi3b", "/dev/mmcblk0", "0x3f201000") if cpu == "cortex-a53" else (
             "raspi4b", "/dev/mmcblk1", "0xfe201000")
+        # With instruction time, let Linux idle the secondary cores instead
+        # of leaving them in the Pi firmware's secondary boot loop.
+        limit = "" if icount else "maxcpus=1 "
         cmd += ["-machine", model, "-dtb", "guest.dtb",
-                "-append", f"maxcpus=1 console=ttyAMA1,115200 earlycon=pl011,mmio32,{uart} root={dev}p2 " + common,
+                "-append", limit + f"console=ttyAMA1,115200 earlycon=pl011,mmio32,{uart} root={dev}p2 " + common,
                 "-drive", "file=system.img,if=sd,format=raw"]
     blocks = (bundle.stat().st_size + 4095) // 4096
     return cmd, f"dd if={dev} bs=4096 skip={offset} count={blocks} 2>/dev/null | tar -xf - -C /tmp"
 
 
 def console(tmp, cmd, stage, expect, evidence):
+    machine = cmd[cmd.index("-machine") + 1]
+    pi_clock = machine.startswith("raspi") and "-icount" in cmd
+    evidence["machine"] = machine
     proc = subprocess.Popen(cmd, cwd=tmp, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, bufsize=0)
     log = bytearray()
@@ -185,9 +191,17 @@ def console(tmp, cmd, stage, expect, evidence):
             time.sleep(0.025)
 
     try:
-        wait(rb"Please press Enter|init complete|root@.*?# ", 180)
-        send("")
-        wait(rb"root@.*?# ", 45)
+        wait(rb"Please press Enter|init complete|root@.*?# ", 360 if pi_clock else 180)
+        # Serial input may arrive while the Pi UART is still being initialized.
+        attempts = 6 if pi_clock else 1
+        for attempt in range(attempts):
+            send("")
+            try:
+                wait(rb"root@.*?# ", 20 if pi_clock else 45)
+                break
+            except RuntimeError:
+                if proc.poll() is not None or attempt + 1 == attempts:
+                    raise
         time.sleep(0.4)
         for _ in range(3):
             send('echo CI""_READY')

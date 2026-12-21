@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · planned for v1.0.1
+
+- Reserve qualified ports for gaps near the front of the queue and bring a scheduled retest forward when several entries are about to expire.
+- Start frequently used targets first and adjust the interval between starts to the current probe limit. [Algorithm](docs/development/algorithm.md)
+
+队首出现空位时优先用合格替补补齐，集中到期时可提前复测。常用目标优先启动，启动间隔随探测速率调整。[算法实现](docs/zh/development/algorithm.md)
+
 ## [LuCI 1.0.0-r2](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) and handbook
 
 - Add a [bilingual handbook](https://ecmpilot.nxtrace.org/en/), local planning tools, data downloads, an offline edition and independent documentation builds.

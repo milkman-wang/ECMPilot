@@ -19,6 +19,7 @@ type ranking struct {
 	seed, retest []observation
 	waiting      []int
 	review       bool
+	scheduled    int64
 }
 
 func (r *ranking) record(a *attempt) {
@@ -114,7 +115,9 @@ func (d *daemon) complete(now int64) {
 	d.batchOpen = false
 	d.publishedAt = now
 	d.earliest = now + cooldown + 10
-	d.next = now + interval
+	// An early retest uses the upcoming round, keeping the original cadence.
+	d.next = max(now, r.scheduled) + interval
+	r.scheduled = 0
 	if r.review {
 		d.earliest = now + 4
 	}
@@ -151,8 +154,14 @@ func (d *daemon) schedule(now int64, spare, fresh []int, free int) {
 	if free >= goal {
 		d.cold = false
 	}
-	if !d.cold && now < d.next && free >= goal/2 {
-		return
+	early := !d.cold && now < d.next && free >= goal/2
+	missing, expiring := d.front(now)
+	if early {
+		// Advance a scheduled round only for a cluster near the cursor.
+		// Never advance an exploration or take ports away from live stock.
+		if now+interval/2 < d.next || expiring < 3 || missing+expiring <= len(spare) || len(d.rank.waiting) < 8 {
+			return
+		}
 	}
 	b := allowance(free, goal)
 	if d.cold {
@@ -162,6 +171,10 @@ func (d *daemon) schedule(now int64, spare, fresh []int, free int) {
 	// Leave the last eligible port available for a business connection.
 	retests := make([]int, 0, b.recheck)
 	waiting := d.rank.waiting[:0]
+	if early {
+		// A partial batch must leave the pending list unchanged.
+		waiting = make([]int, 0, len(d.rank.waiting))
+	}
 	for _, p := range d.rank.waiting {
 		if d.excluded.has(p) || now-d.ports[p-lowPort].at >= ttl-45 {
 			continue
@@ -172,8 +185,17 @@ func (d *daemon) schedule(now int64, spare, fresh []int, free int) {
 			waiting = append(waiting, p)
 		}
 	}
+	if early && len(retests) < b.recheck {
+		return
+	}
 	d.rank.waiting = waiting
-	reserve := d.due(now)
+	if early {
+		d.rank.scheduled = d.next
+		b.fresh = 0
+		d.enqueue(b, retests, nil)
+		return
+	}
+	reserve := max(d.due(now), missing+min(8, expiring))
 	for i := len(spare) - 1; i >= reserve && len(retests) < b.recheck && free > goal/2; i-- {
 		retests = append(retests, spare[i])
 		free--

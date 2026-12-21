@@ -38,6 +38,8 @@ type daemon struct {
 	conflicts, established int
 	pause                  string
 	startup                int64
+	waitingStart           bool
+	priorDemand            int64
 }
 
 func newDaemon(c config, w link, start int64) *daemon {
@@ -213,7 +215,7 @@ func (d *daemon) update(now int64, m mapping, count counters, guard string) (str
 	}
 	spare, fresh := d.candidates(now)
 	free := d.available() + len(spare)
-	healthy := d.pause == "" && now >= d.startup
+	healthy := d.pause == "" && !d.waitingStart && now >= d.startup
 	// Benefit estimates never disable an enabled target. Once the first
 	// valid port is issued, later shortages are ordinary kernel misses.
 	if d.cfg.mode == "live" && (missed || (healthy && d.active && !d.cold)) {
@@ -248,6 +250,7 @@ type engine struct {
 	system               health
 	started              int64
 	installed, restoring bool
+	lastStartup          int64
 	fenced               map[endpoint]int64
 }
 
@@ -378,7 +381,14 @@ func (e *engine) sync(now int64) error {
 				start = max(start, now+cooldown)
 			}
 			d = newDaemon(c, w, start)
-			delay += 58
+			d.waitingStart = true
+			scope := d.scope()
+			for _, v := range e.history.daily {
+				if v.Target == scope.Target && v.WAN == scope.WAN && v.Address == scope.Address && v.Remote == scope.Remote {
+					d.priorDemand = v.Counts["business_attempts"]
+					break
+				}
+			}
 			create += d.install()
 			rebuild = true
 		} else {
@@ -461,6 +471,34 @@ func (e *engine) sync(now int64) error {
 	return nil
 }
 
+// Start one target at a time. Measure the gap from the last actual
+// admission so a slowdown or pause never builds up launch credits.
+func (e *engine) startNext(now int64) {
+	if e.parallel == 0 {
+		return
+	}
+	gap := int64(30)
+	if e.parallel == 2 {
+		gap = 58
+	}
+	if e.lastStartup != 0 && now-e.lastStartup < gap {
+		return
+	}
+	var next *daemon
+	for _, d := range e.targets {
+		if !d.waitingStart || now < d.startup || now < d.retryAfter {
+			continue
+		}
+		if next == nil || d.priorDemand > next.priorDemand {
+			next = d
+		}
+	}
+	if next != nil {
+		next.waitingStart = false
+		e.lastStartup = now
+	}
+}
+
 func (e *engine) tick(now int64) error {
 	if err := e.sync(now); err != nil {
 		return err
@@ -468,6 +506,7 @@ func (e *engine) tick(now int64) error {
 	now = time.Now().Unix()
 	guard := e.system.read(e.captures)
 	e.limit(e.system.Reduced, guard)
+	e.startNext(now)
 	ct, err := occupied(e.targets, now)
 	if err != nil {
 		return err

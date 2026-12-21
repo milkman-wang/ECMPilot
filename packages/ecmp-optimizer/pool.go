@@ -141,6 +141,20 @@ func (p *pool) due(now int64) int {
 	return n
 }
 
+// The kernel consumes keys in order. A healthy tail cannot cover a gap at
+// the cursor. Look ahead one burst and keep at most one normal retest batch
+// for keys expiring during probe queueing, measurement and cooldown.
+func (p *pool) front(now int64) (missing, expiring int) {
+	for _, port := range p.slots[p.head:min(p.head+16, len(p.slots))] {
+		if port == 0 || p.excluded.has(port) || !p.ports[port-lowPort].good(now+15) {
+			missing++
+		} else if !p.ports[port-lowPort].good(now + 15 + 180) {
+			expiring++
+		}
+	}
+	return missing, expiring
+}
+
 // While the cursor advances, only append new keys or atomically replace an
 // unspent key by a different, reserved port. Retired values remain fenced
 // even if a concurrent SYN used the previous generation just before commit.
@@ -163,6 +177,14 @@ func (p *pool) publish(now int64, target int, spare []int, active bool) (string,
 	if !active {
 		return batch + p.lease(false), nil
 	}
+	// Fill existing gaps at the front first. Only withhold spare ports
+	// from the tail when enough keys remain for a burst.
+	frontGap := false
+	if p.available() >= 16 && len(spare) > 0 {
+		missing, expiring := p.front(now)
+		frontGap = missing > 0
+		spare = spare[:min(len(spare), max(missing, len(spare)-min(8, expiring)))]
+	}
 	take := func() (int, error) {
 		port := spare[0]
 		spare = spare[1:]
@@ -177,9 +199,15 @@ func (p *pool) publish(now int64, target int, spare []int, active bool) (string,
 		old := p.slots[idx]
 		if old != 0 {
 			q := p.ports[old-lowPort]
-			valid := !p.excluded.has(old) && q.good(now+15)
-			if valid && (now-q.at < refresh+int64(old%540) || len(spare) <= needed || p.ports[spare[0]-lowPort].at <= q.at+300) {
-				continue
+			if !p.excluded.has(old) && q.good(now+15) {
+				// A later key can expire seconds before the cursor. When
+				// filling a front gap, include earlier keys due next tick in
+				// the same atomic update. Never revoke a valid key unbacked.
+				imminent := frontGap && idx < p.head+16 && !q.good(now+15+4)
+				if len(spare) == 0 || (!imminent && len(spare) <= needed) ||
+					now-q.at < refresh+int64(old%540) || p.ports[spare[0]-lowPort].at <= q.at+300 {
+					continue
+				}
 			}
 			p.mark(old, now+cooldown)
 			delete(p.reserved, old)

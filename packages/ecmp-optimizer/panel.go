@@ -461,7 +461,7 @@ func (e *engine) clearHistory(now int64) panelReply {
 }
 
 func (d *daemon) maintain(q panelRequest, now int64) string {
-	if d.pause != "" || now < d.startup || now < d.retryAfter {
+	if d.pause != "" || d.waitingStart || now < d.startup || now < d.retryAfter {
 		return "protected"
 	}
 	if d.batchOpen || d.inflight != 0 || len(d.queue) != 0 {

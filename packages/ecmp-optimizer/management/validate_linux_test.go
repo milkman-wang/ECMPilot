@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// A UCI-only anchor survives management edits. A target moved onto it
+// An enabled anchor survives management edits. A target moved onto it
 // would make the core reject the whole configuration.
 func TestValidateKeepsAnchorDistinct(t *testing.T) {
 	s := &snapshot{
@@ -16,7 +16,7 @@ func TestValidateKeepsAnchorDistinct(t *testing.T) {
 	}
 	draft := func(port int, enabled bool) config {
 		return config{Main: settings{Stock: 32, Interval: 30}, Targets: []target{
-			{Name: "a", WAN: "wan", Device: "pppoe-wan", Address: "11.0.0.1", Port: 443, Enabled: true},
+			{Name: "a", WAN: "wan", Device: "pppoe-wan", Address: "11.0.0.1", Port: 443, Enabled: true, AnchorEnabled: true, Anchor: "11.0.0.9:40082"},
 			{Name: "b", WAN: "wan", Device: "pppoe-wan", Address: "11.0.0.9", Port: port, Enabled: enabled},
 		}}
 	}
@@ -40,7 +40,7 @@ func TestAnchorRulesMatchCore(t *testing.T) {
 	}
 	for _, enabled := range []bool{true, false} {
 		c := config{Main: settings{Stock: 32, Interval: 30}, Targets: []target{
-			{Name: "a", WAN: "wan", Device: "pppoe-wan", Address: "11.0.0.1", Port: 443, Enabled: enabled},
+			{Name: "a", WAN: "wan", Device: "pppoe-wan", Address: "11.0.0.1", Port: 443, Enabled: enabled, AnchorEnabled: true, Anchor: "127.0.0.1:40082"},
 		}}
 		if p := validate(context.Background(), s, &c, false); (p != nil) != enabled || p != nil && p.Field != "targets.0.anchor" {
 			t.Fatal("anchor validation differs from the core", enabled, p)
@@ -48,7 +48,7 @@ func TestAnchorRulesMatchCore(t *testing.T) {
 	}
 	s.Sections = map[string]section{"a": {"anchor": "11.0.0.9:40082"}, "b": {"dns": "auto"}, "c": {"dns": "auto"}}
 	s.Config.Targets = []target{
-		{Name: "a", Device: "pppoe-wan", Address: "11.0.0.1", Port: 443, Enabled: true},
+		{Name: "a", Device: "pppoe-wan", Address: "11.0.0.1", Port: 443, Enabled: true, AnchorEnabled: true, Anchor: "11.0.0.9:40082"},
 		{Name: "b", Device: "pppoe-wan", Address: "11.0.0.2", Port: 40082, Enabled: true, Domain: "b.example.com", DNS: "auto"},
 		{Name: "c", Device: "pppoe-wan", Address: "11.0.0.3", Port: 40082, Enabled: true, Domain: "c.example.com", DNS: "auto"},
 	}

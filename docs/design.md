@@ -32,18 +32,13 @@ With suitable spares, rotation starts after 45 minutes. Ratings expire at 60 min
 
 <a id="anchor"></a>
 
-## Upstream NAT anchor
+## Experimental TCP anchor
 
-Behind carrier CGNAT the server sees a second translation. Many CGNATs map endpoint-independently: while any session from an internal address and port is alive, every new connection from it gets the same public port. After the last session closes, the mapping lapses within seconds and the next connection gets another public port. A probe closes long before its port can be retested or issued, so the measured path is gone. Check this on your server first. [Check an upstream NAT](start/preflight.md#check-an-upstream-nat)
+Only a target explicitly configured with `anchor_enabled=1` opens an anchor. A marked idle TCP socket uses the same WAN IP, device and source port as the first probe but a separate remote endpoint. Reuse depends on the upstream NAT. The service connection remains direct. No probe or mapping check is triggered by detecting CGNAT.
 
-With `anchor` set on a target, the first probe of a preferred port waits until an idle TCP connection from the same WAN address, device and source port to the anchor endpoint is open. The anchor stays open while the port is queued, awaiting a retest, in inventory or published, and closes once no measurement can still be used. Targets with the same WAN address, device and anchor endpoint share it. TCP keepalive, 30 seconds idle and three probes 10 seconds apart, keeps the upstream session active.
+An anchor is shared across matching groups. The scheduler retains the original socket through queued and pending probes, grading, retests and unissued stock. Loss invalidates dependent records. The kernel withdraws unspent keys and normal cooldown applies. A replacement socket requires new measurements. A group can hold at most 256 connections and also shares per-device and global budgets.
 
-- Opening an anchor counts as a probe start within the same rate and concurrency limits. If it fails, the probe is dropped without a result and the port cools down. Three consecutive connection failures defer the target for 15 minutes. A local bind conflict, `EADDRINUSE` or `EADDRNOTAVAIL`, only cools that port and does not count toward the deferral. An anchor that dies during a probe makes it a bind error.
-- When an anchor closes, resets or times out, every measurement of that port is discarded, its slot is withdrawn and the port becomes a fresh candidate after cooldown. A retest never opens a new anchor.
-- Each combination of WAN address, device and anchor endpoint holds at most 256 anchors. Separate devices form separate groups, and their limits add up. Each uses a socket, a Conntrack entry and one public port of the upstream NAT. Check the carrier's port quota.
-- Anchors carry the probe mark and keep their source port. They never enter selection. Business connections to the target use a different five-tuple and keep ordinary Conntrack behavior.
-
-Use a separate endpoint that accepts connections and keeps them open without sending data. Anchors cannot help when the upstream NAT maps per destination or randomizes every connection.
+[Mapping demo and failure behavior](guide/cgnat.md) · [Server deployment](guide/anchor-server.md)
 
 ## Counters
 
@@ -55,7 +50,7 @@ Use a separate endpoint that accepts connections and keeps them open without sen
 | `non_initial`, `probe_nat` | Loose tracking of non-initial traffic and marked probes. Neither belongs in the business hit rate. |
 | `stock`, `available`, `spare`, `cooling` | Goal, unspent slots, eligible reserves and held inventory. |
 | `checked`, `kept` | Graded port retests and those meeting the quality cutoff. |
-| `anchor` | With an anchor set: endpoint, open connections, limit and the totals `opened`, `failed`, `lost`, `limited`. |
+| `anchor` | Only for opted-in targets. Group and system usage, opening, failures, losses, limits, manual check and before/after samples. |
 
 Compare counter differences for one uninterrupted run. Keep Observe, Pilot and Live periods separate. See [hit rate, latency and retests](evaluation/metrics.md) for the calculations.
 

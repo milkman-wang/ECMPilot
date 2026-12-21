@@ -19,7 +19,7 @@ func uciTarget(name, address, port, anchor string) string {
 	s := fmt.Sprintf("ecmp_optimizer.%[1]s=target\necmp_optimizer.%[1]s.wan='wan'\necmp_optimizer.%[1]s.device='pppoe-wan'\n"+
 		"ecmp_optimizer.%[1]s.address='%[2]s'\necmp_optimizer.%[1]s.port='%[3]s'\n", name, address, port)
 	if anchor != "" {
-		s += fmt.Sprintf("ecmp_optimizer.%s.anchor='%s'\n", name, anchor)
+		s += fmt.Sprintf("ecmp_optimizer.%s.anchor_enabled='1'\necmp_optimizer.%s.anchor='%s'\n", name, name, anchor)
 	}
 	return s
 }
@@ -251,13 +251,13 @@ func TestAnchorAdmission(t *testing.T) {
 	for p := 0; len(s.held) < anchorLimit; p++ {
 		s.held[anchorKey{g, 1024 + p}] = &anchorConn{}
 	}
-	if _, _, _, skip := s.admitAnchor(nil, a, job{lowPort + 2, explore}, now); !skip || a.anchoring.limited != 1 {
+	if _, open, wait, skip := s.admitAnchor(nil, a, job{lowPort + 2, explore}, now); open || !wait || skip || a.anchoring.limited != 1 {
 		t.Fatal("exceeded the anchor limit")
 	}
 	c := anchoredDaemon("c", s.held, now)
 	c.link.ip = "100.64.1.3"
-	if h, open, _, _ := s.admitAnchor(nil, c, job{lowPort + 2, explore}, now); h == nil || !open {
-		t.Fatal("limit applied across groups")
+	if h, open, wait, _ := s.admitAnchor(nil, c, job{lowPort + 2, explore}, now); h != nil || open || !wait {
+		t.Fatal("second group bypassed the global and WAN budgets")
 	}
 	// An anchor that died since the last sweep admits no probe and voids
 	// the port for the whole group.
@@ -355,6 +355,7 @@ func TestAnchorFailureIsNotMeasured(t *testing.T) {
 	d.pending[lowPort+5] = &attempt{job: job{lowPort + 5, business}, start: now, done: true, success: true, ms: 70, syn: segment{at: now}}
 	live, _ := loopbackAnchor(t)
 	d.held[anchorKey{g, lowPort + 5}] = live
+	d.pending[lowPort+5].anchor = live
 	if err := d.finish(now.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"maps"
+	"net/netip"
 	"os"
 	"os/signal"
 	"slices"
@@ -222,6 +223,12 @@ func (d *daemon) update(now int64, m mapping, count counters, guard string) (str
 	spare, fresh := d.candidates(now)
 	free := d.available() + len(spare)
 	healthy := d.pause == "" && !d.waitingStart && now >= d.startup
+	if d.cfg.anchor.IsValid() && d.anchorQuota() == 0 {
+		healthy = false
+		if d.pause == "" {
+			d.limited(now)
+		}
+	}
 	// Benefit estimates never disable an enabled target. Once the first
 	// valid port is issued, later shortages are ordinary kernel misses.
 	if d.cfg.mode == "live" && (missed || (healthy && d.active && !d.cold)) {
@@ -240,7 +247,7 @@ func (d *daemon) update(now int64, m mapping, count counters, guard string) (str
 	if !previous && !eligible && len(d.slots) == 0 && count.Cursor == 0 {
 		return "", nil
 	}
-	return d.publish(now, d.stock.Target, spare, eligible)
+	return d.publish(now, d.inventoryGoal(), spare, eligible)
 }
 
 type engine struct {
@@ -271,6 +278,10 @@ func (e *engine) receive(pkt segment) {
 
 func (e *engine) resolved(r result) {
 	e.inFlight--
+	if r.check != nil {
+		e.resolveCheck(r, time.Now().Unix())
+		return
+	}
 	if r.opened {
 		e.resolveAnchor(r)
 		return
@@ -354,9 +365,6 @@ func (e *engine) sync(now int64) error {
 	if e.fenced == nil {
 		e.fenced = map[endpoint]int64{}
 	}
-	if e.held == nil {
-		e.held = anchorSet{}
-	}
 	for k, v := range e.fenced {
 		if v <= now {
 			delete(e.fenced, k)
@@ -384,7 +392,8 @@ func (e *engine) sync(now int64) error {
 			continue
 		}
 		d := old[c.name]
-		if d == nil || d.cfg.endpoint != c.endpoint || d.link != w || d.cfg.wan != c.wan || d.cfg.exclude != c.exclude || d.cfg.strategy != c.strategy || d.cfg.anchor != c.anchor {
+		if d == nil || d.cfg.endpoint != c.endpoint || d.link != w || d.cfg.wan != c.wan || d.cfg.exclude != c.exclude || d.cfg.strategy != c.strategy ||
+			d.cfg.anchor != c.anchor || d.cfg.anchorCheck != c.anchorCheck || d.cfg.anchorMode != c.anchorMode || d.cfg.anchorKey != c.anchorKey {
 			start := max(now+delay, e.fenced[c.endpoint])
 			for _, prev := range e.targets {
 				if prev.cfg.endpoint == c.endpoint {
@@ -394,8 +403,18 @@ func (e *engine) sync(now int64) error {
 			if d != nil {
 				start = max(start, now+cooldown)
 			}
+			previous := d
 			d = newDaemon(c, w, start)
-			d.held = e.held
+			if c.anchor.IsValid() {
+				if e.held == nil {
+					e.held = anchorSet{}
+				}
+				d.held = e.held
+				if previous != nil && !previous.cfg.anchor.IsValid() && previous.cfg.endpoint == c.endpoint &&
+					previous.cfg.wan == c.wan && previous.link == w && previous.cfg.mode == c.mode && previous.cfg.strategy == c.strategy {
+					d.anchoring.before = previous.businessGain()
+				}
+			}
 			d.waitingStart = true
 			scope := d.scope()
 			for _, v := range e.history.daily {
@@ -443,9 +462,14 @@ func (e *engine) sync(now int64) error {
 		pinned := map[anchorGroup]bool{}
 		for _, d := range targets {
 			batch.WriteString(d.routeRule())
-			if g, ok := d.anchorScope(); ok && !pinned[g] {
-				pinned[g] = true
-				batch.WriteString(anchorRule(g))
+			if g, ok := d.anchorScope(); ok {
+				for _, remote := range []netip.AddrPort{d.cfg.anchor, d.cfg.anchorCheck} {
+					g.remote = remote
+					if g.remote.IsValid() && !pinned[g] {
+						pinned[g] = true
+						batch.WriteString(anchorRule(g))
+					}
+				}
 			}
 		}
 	}
@@ -495,7 +519,7 @@ func (e *engine) sync(now int64) error {
 // on an active target stays within the maintenance budget.
 func (e *engine) warming() bool {
 	for _, d := range e.targets {
-		if d.pause == "" && d.cfg.mode != "observe" && (d.waitingStart || d.cold && !d.active) {
+		if d.pause == "" && d.cfg.mode != "observe" && d.anchorWarming() && (d.waitingStart || d.cold && !d.active) {
 			return true
 		}
 	}
@@ -521,7 +545,7 @@ func (e *engine) startNext(clock time.Time) *daemon {
 	now := clock.Unix()
 	var next *daemon
 	for _, d := range e.targets {
-		if !d.waitingStart || now < d.startup || now < d.retryAfter || d.pause != "" {
+		if !d.waitingStart || now < d.startup || now < d.retryAfter || d.pause != "" || d.cfg.anchor.IsValid() && d.anchorQuota() == 0 {
 			continue
 		}
 		if next == nil || d.priorDemand > next.priorDemand {
@@ -561,6 +585,7 @@ func (e *engine) tick(now int64) error {
 		return err
 	}
 	e.checkAnchors(now)
+	e.planAnchors(now, guard)
 	data := map[string]any{}
 	for _, c := range e.config {
 		data[c.name] = map[string]any{"state": "wan_down", "device": c.device, "target": c.address, "port": c.port}

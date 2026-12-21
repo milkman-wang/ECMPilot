@@ -9,6 +9,8 @@ import (
 	"os"
 	"slices"
 	"time"
+
+	"ecmp-optimizer/internal/anchorcfg"
 )
 
 // DNSMonitor runs in a separate goroutine in the core. It never performs
@@ -102,8 +104,12 @@ func evaluateDNS(s *snapshot, old, answers map[string]dnsResult, interval int64)
 	anchors := map[netip.AddrPort]bool{}
 	for _, t := range s.Config.Targets {
 		occupied[t.endpoint(t.Address)] = true
-		if a, ok := anchorEndpoint(s.Sections[t.Name].value("anchor")); ok && t.Enabled {
-			anchors[a] = true
+		if t.Enabled && t.AnchorEnabled {
+			for _, raw := range []string{t.Anchor, t.AnchorCheck} {
+				if a, ok := anchorcfg.Endpoint(raw); ok {
+					anchors[a] = true
+				}
+			}
 		}
 	}
 	for i, t := range s.Config.Targets {

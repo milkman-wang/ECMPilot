@@ -116,13 +116,16 @@ def summarize(out, report):
     require(not (out / "oom.log").read_text().strip(), "Kernel OOM in guest")
     report["accelerator"] = next(item.split("=")[1] for item in read("qemu") if "accel=" in item)
     version = (Path(__file__).resolve().parents[3] / "VERSION").read_text().strip() + "-r1"
+    board = (out / "system.txt").read_text().split()
+    require(board == [report["distribution"], report["version"], "x86/64", report["arch"], report["kernel"]],
+            "Wrong firmware identity")
     stages = ["new", "final"]
     if report["upgrade"]:
         stages.insert(0, "old")
     for tag in stages:
         versions = dict(line.split() for line in (out / f"{tag}-versions.txt").read_text().splitlines())
         core = "1.0.0-r1" if tag == "old" else version
-        panel = "1.0.0-r2" if tag == "old" and report["openwrt"] == "25.12.7" else core
+        panel = "1.0.0-r2" if tag == "old" and report["version"].startswith("25.") else core
         require(versions == {"ecmp-optimizer": core, "luci-app-ecmp-optimizer": panel},
                 f"{tag} package versions {versions}")
         snap, state = read(tag + "-snapshot"), read(tag + "-status")

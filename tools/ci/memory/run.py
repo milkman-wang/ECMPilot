@@ -50,8 +50,10 @@ def prepare(args, work):
     payload = work / "payload"
     payload.mkdir()
     image = IMAGES[args.version]
-    base = f"https://downloads.openwrt.org/releases/{args.version}/"
-    file = f"openwrt-{args.version}-x86-64-generic-ext4-combined.img.gz"
+    distro = image["distribution"]
+    vendor = distro.lower()
+    base = f"https://downloads.{vendor}.org/releases/{args.version}/"
+    file = f"{vendor}-{args.version}-x86-64-generic-ext4-combined.img.gz"
     downloads = [(base + "targets/x86/64/" + file, work / file, image["image"])]
     apk = args.version.startswith("25.")
     for section, feed in image["feeds"].items():
@@ -74,7 +76,7 @@ def prepare(args, work):
     # 24.10 has additional fwtool metadata following the gzip stream.
     disk.write_bytes(zlib.decompress((work / file).read_bytes(), 31))
     if sha(disk) != image["disk"]:
-        raise ValueError("Unexpected OpenWrt system image")
+        raise ValueError(f"Unexpected {distro} system image")
 
     pair = payload / "new"
     pair.mkdir()
@@ -98,6 +100,7 @@ def prepare(args, work):
     for name in ("guest.sh", "setup.sh", "topology.sh"):
         shutil.copyfile(HERE / name, payload / name)
     (payload / "case").write_text(
+        f"distribution={distro}\nkernel={image['kernel']}\npackage_format={'apk' if apk else 'ipk'}\n"
         f"firmware={args.version}\nram={args.ram}\nupgrade={int(args.upgrade)}\nversion={version}\n"
     )
     env = dict(os.environ, CGO_ENABLED="0", GOOS="linux", GOARCH="amd64", GOAMD64="v1",
@@ -113,7 +116,8 @@ def prepare(args, work):
         f.truncate(24 << 20)
     rebuilt = {path.name: {"baseline": expected, "download": sha(path)}
                for _, path, expected in downloads if path.suffix == ".ipk" and sha(path) != expected}
-    evidence = {"image": image["image"], "disk": sha(disk), "payload": hashes, "rebuilt_ipks": rebuilt}
+    evidence = {"url": downloads[0][0], "image": image["image"], "disk": sha(disk),
+                "payload": hashes, "rebuilt_ipks": rebuilt}
     (args.output / "inputs.json").write_text(json.dumps(evidence, indent=2) + "\n")
 
 
@@ -141,7 +145,9 @@ def boot(args, work):
         "-drive", "if=virtio,format=raw,file=results.img",
     ]
     (args.output / "qemu.json").write_text(json.dumps(cmd, indent=2) + "\n")
-    print(f"OpenWrt {args.version} {args.ram} MiB, {accel}, no NIC", flush=True)
+    distro = IMAGES[args.version]["distribution"]
+    prompt = f"root@{distro}:".encode()
+    print(f"{distro} {args.version} {args.ram} MiB, {accel}, no NIC", flush=True)
     end = time.monotonic() + (1050 if args.upgrade else 1730)
     env = {"PATH": os.environ["PATH"], "HOME": str(work), "TMPDIR": str(work), "LC_ALL": "C"}
     with (args.output / "serial.log").open("wb") as log, selectors.DefaultSelector() as sel:
@@ -165,7 +171,7 @@ def boot(args, work):
                     vm.stdin.write(b"\r")
                     vm.stdin.flush()
                     phase, buf = 1, b""
-                if phase == 1 and b"root@OpenWrt:" in buf:
+                if phase == 1 and prompt in buf:
                     command = b"umask 077; mkdir /root/ci && cd /root/ci && tar xf /dev/vdb && sh guest.sh; sync; poweroff\r"
                     for offset in range(0, len(command), 8):
                         vm.stdin.write(command[offset:offset+8])
@@ -206,7 +212,10 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     if any(args.output.iterdir()):
         parser.error("Use an empty evidence directory")
-    result = {"passed": False, "upgrade": args.upgrade, "nominal_mib": args.ram, "openwrt": args.version}
+    image = IMAGES[args.version]
+    result = {"passed": False, "upgrade": args.upgrade, "nominal_mib": args.ram, "openwrt": args.version,
+              "distribution": image["distribution"], "version": args.version, "kernel": image["kernel"],
+              "arch": "x86_64"}
     try:
         with tempfile.TemporaryDirectory(prefix="ecmpilot-") as tmp:
             work = Path(tmp)

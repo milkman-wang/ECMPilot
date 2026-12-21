@@ -141,7 +141,7 @@ snapshot() {
         if ubus list | grep -qx luci.ecmp_optimizer; then break; fi
         sleep 1
     done
-    if [ "$firmware" = 25.12.7 ]; then
+    if [ "$package_format" = apk ]; then
         awk '/^P:/{p=substr($0,3)} /^V:/&&(p=="ecmp-optimizer"||p=="luci-app-ecmp-optimizer"){print p,substr($0,3)}' /lib/apk/db/installed > "evidence/$1-versions.txt"
         sha256sum /etc/apk/keys/* > "evidence/$1-keys.txt"
     else

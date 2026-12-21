@@ -119,9 +119,14 @@ def prepare_bundle(tmp, base, board, args, version, result):
     return {name: sha(dist / name) for name in files if name.endswith(".apk" if args.system.endswith("25") else ".ipk")}
 
 
-def qemu(tmp, system, cpu):
-    cmd = ["qemu-system-aarch64", "-accel", "tcg", "-display", "none", "-monitor", "none",
+def qemu(tmp, system, cpu, icount):
+    cmd = ["qemu-system-aarch64", "-display", "none", "-monitor", "none",
            "-serial", "stdio", "-no-reboot", "-nodefaults", "-kernel", "kernel.bin"]
+    # Functional checks only. Instruction time is independent of host TCG throughput.
+    if icount:
+        cmd += ["-accel", "tcg,thread=single", "-icount", "shift=0,sleep=on"]
+    else:
+        cmd += ["-accel", "tcg"]
     common = "rootwait rootfstype=ext4 rw ecmpilot_ci=1"
     if cpu == "generic":
         cmd += ["-machine", "virt", "-cpu", "cortex-a72", "-m", "512M", "-smp", "1" if system == "iw24" else "2",
@@ -156,7 +161,7 @@ def qemu(tmp, system, cpu):
     return cmd, f"dd if={dev} bs=4096 skip={offset} count={blocks} 2>/dev/null | tar -xf - -C /tmp"
 
 
-def console(tmp, cmd, stage, expect):
+def console(tmp, cmd, stage, expect, evidence):
     proc = subprocess.Popen(cmd, cwd=tmp, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, bufsize=0)
     log = bytearray()
@@ -211,6 +216,9 @@ def console(tmp, cmd, stage, expect):
             print("guest |", line[:500])
         raise
     finally:
+        evidence["learning_guard_samples"] = [
+            token.decode() for token in re.findall(rb"CI_LEARN \d+ ([a-z_]+)", log)
+        ]
         try:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
@@ -224,6 +232,7 @@ def main():
     parser.add_argument("--arch", choices=["aarch64_" + k for k in CPU], required=True)
     parser.add_argument("--packages", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--icount", action="store_true", help="Use QEMU instruction time for functional checks")
     args = parser.parse_args()
     if os.getenv("GITHUB_ACTIONS") != "true":
         parser.error("Run the ARM64 matrix only in GitHub Actions")
@@ -238,6 +247,8 @@ def main():
     vendor = "OpenWrt" if system["vendor"] == "openwrt" else "ImmortalWrt"
     expect = f"{vendor} {system['release']} {args.arch} {version} {CPU[cpu]}"
     result = dict(ok=False, system=args.system, release=system["release"], arch=args.arch,
+                  accelerator="tcg,thread=single" if args.icount else "tcg",
+                  icount="shift=0,sleep=on" if args.icount else None,
                   version=version, image=base + board["image"], sha256=board["sha256"])
     started = time.monotonic()
     try:
@@ -246,9 +257,9 @@ def main():
             print("Preparing", expect, flush=True)
             prepare_disk(tmp, base, board, cpu)
             result["packages"] = prepare_bundle(tmp, base, board, args, version, result)
-            cmd, stage = qemu(tmp, args.system, cpu)
+            cmd, stage = qemu(tmp, args.system, cpu, args.icount)
             print("Starting", cmd[cmd.index("-machine") + 1], flush=True)
-            result.update(console(tmp, cmd, stage, expect))
+            result.update(console(tmp, cmd, stage, expect, result))
             result.update(ok=True, panel_compatible=True)
     finally:
         result["elapsed_seconds"] = round(time.monotonic() - started, 2)

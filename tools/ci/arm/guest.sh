@@ -169,10 +169,13 @@ i=0
 while :; do
     cp "$status" reading
     available=$(field reading targets.lab.available)
+    if [ "$available" -gt 0 ] || [ $((i%10)) = 0 ]; then
+        guard=$(field reading guard)
+        echo "CI_LEARN $(field reading targets.lab.initial) ${guard:-clear}"
+    fi
     [ "$available" -gt 0 ] && break
     i=$((i+1))
     test "$i" -le 190
-    if [ $((i%10)) = 1 ]; then echo "CI_LEARN $(field reading targets.lab.initial) $(field reading guard)"; fi
     sleep 4
 done
 test "$(field reading targets.lab.method)" = bands

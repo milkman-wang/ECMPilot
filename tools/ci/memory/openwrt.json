@@ -1,5 +1,7 @@
 {
   "25.12.7": {
+    "distribution": "OpenWrt",
+    "kernel": "6.12.122",
     "image": "968ef1e1c9aaa312048a13f175c9fe98de758b304fffa08cb9e61e182fca4821",
     "disk": "b2ca05546f628ead2eef1f486f9b2bf39ae67765779c268a3823bedf9fe54532",
     "feeds": {
@@ -38,6 +40,8 @@
     }
   },
   "24.10.8": {
+    "distribution": "OpenWrt",
+    "kernel": "6.6.144",
     "image": "23872c64fdb66d0765e0d17f71453a66e7a91e9ecb10606d5f738e6d166e14ae",
     "disk": "eaa72c43455729fecdac8616418a98e34b8616567f0fe8a80eb091250e753290",
     "feeds": {
@@ -73,6 +77,81 @@
           "kmod-sched-prio_6.6.144-r1_x86_64.ipk": "f29dc0f9a4733330aaa5da4c2a49ad264abca3c5199dfd3f88c4c52a47e74c02",
           "kmod-sched_6.6.144-r1_x86_64.ipk": "f51c5f169af5467ec199ef6293f98b90acd3700557e0ebccaa361d12c91b9f85",
           "kmod-veth_6.6.144-r1_x86_64.ipk": "f8bc7a7b1a6c4021bb300d282dc9f92efe487e304ed371cdfa2bc725241877f9"
+        }
+      }
+    }
+  },
+  "25.12.2": {
+    "distribution": "ImmortalWrt",
+    "kernel": "6.12.103",
+    "image": "ef32f63bfca995eb710c0339312aa702a1eb9f6ece312f5e311ee9436a0243d8",
+    "disk": "9bfe53da455d914e315ab0ab80f00f275a7496d89fe0850bea35f044371c3901",
+    "feeds": {
+      "base": {
+        "path": "packages/x86_64/base/",
+        "files": {
+          "ip-full-6.18.0-r2.apk": "ccb056ae416635ceeedec2bf1d137c1b9a181069f818e0f1404547e8e16ad22d",
+          "libbpf1-1.6.2-r1.apk": "60511f7f251599c0c27246aaa3c2cc46f267d52dd76070195eb9f707124f1699",
+          "libelf1-0.192-r1.apk": "6ea1dcf0d495c091135a5754d6db968bdf78d4ef1bb5159b35dce7ebf723a5ee",
+          "tc-tiny-6.18.0-r2.apk": "9faad5e9bb3d0c469a1cef14699219ee816d3ecac7f3aff9fb18ba9ebebad349"
+        }
+      },
+      "extra": {
+        "path": "packages/x86_64/packages/",
+        "files": {
+          "conntrack-1.4.8-r1.apk": "6ab33e1fec1016f5b9b06c7ff70c7a78bea629cc1935c004947a1a5e56fa24a2",
+          "libnetfilter-cthelper0-1.0.0-r2.apk": "f1120ae56d1a753dc4918170b1e1c47d236982a7da08cb634c8ff6a1e01a5561",
+          "libnetfilter-cttimeout1-1.0.0-r2.apk": "efd7fbfd3a58e1d765fbff8a0e54950aced1ad937fb373bc2a41bc6749d82680",
+          "libnetfilter-queue1-1.0.5-r4.apk": "ffeff14bff79380314ad14474aaba0692c66ce9ea735199f5a1f28fcfb1a79f2"
+        }
+      },
+      "kmod": {
+        "path": "targets/x86/64/kmods/6.12.103-1-0413601b1c3f0490e17f340fe09229ea/",
+        "files": {
+          "kmod-lib-textsearch-6.12.103-r1.apk": "12d3ceed01b1e0a42ccab3447746f13dd9874d7d90e22c6ba2867b2aedd0efc1",
+          "kmod-netem-6.12.103-r1.apk": "61bf6901cbba70039fe4a4b55ee79c071b49a6ad79820026984fff3627a0c893",
+          "kmod-sched-6.12.103-r1.apk": "8ff5fc8f792b86b5f10b551de17d4579b319df338c5deafe7bdb612fc9dba423",
+          "kmod-sched-core-6.12.103-r1.apk": "b4ab1c542ce186d849d0f4bd79cfbfd26ec05d44e842f2799fdb5c51db32458a",
+          "kmod-sched-prio-6.12.103-r1.apk": "43440e678cf302b0d2fdf93db9c7e14e19d2752f2d0be0f6129a22d3ac9217fa",
+          "kmod-veth-6.12.103-r1.apk": "399e1c944209e7488fd78f49877cdb5cb9ca33fd507f861b057f1fbd6d414ee2"
+        }
+      }
+    }
+  },
+  "24.10.7": {
+    "distribution": "ImmortalWrt",
+    "kernel": "6.6.159",
+    "image": "3482b40016ff659bf85d4c2d5b1ae3cc1b9aa9e583be51fd686b01a648506120",
+    "disk": "ce9a605d339a862a4faa69639b56a1a04e54fb8b9502bfcc1770a932c268fef9",
+    "feeds": {
+      "base": {
+        "path": "packages/x86_64/base/",
+        "files": {
+          "ip-full_6.11.0-r1_x86_64.ipk": "e9459410a50d521f641ec385e6d8e80c1ef47eb1cbca2512baa2cfc20ab53f35",
+          "libbpf1_1.5.0-r1_x86_64.ipk": "e7bee6f6c35324af3138824b9c89b884e358c1233fba7d221cfe4450dfb20766",
+          "libelf1_0.192-r1_x86_64.ipk": "ef649f85db62e2493810414571ac442bc25910e0f9b4a6e81305bb17a2c0aa03",
+          "tc-tiny_6.11.0-r1_x86_64.ipk": "f88e361e61774ca78cf2493b9ee163ae6e260561d4e6efac5ed12c10a1dd4dc4",
+          "ucode-mod-uloop_2025.07.18~3f64c808-r2_x86_64.ipk": "23d6881cda060d525b879e155a2637633243d3013301f1c7edd03835a59e9bae",
+          "zlib_1.3.1-r1_x86_64.ipk": "f8fffcb9eaf615508ba007e683fab62f39b355ef6ab7b93eb4d1cc5c40d4da0b"
+        }
+      },
+      "extra": {
+        "path": "packages/x86_64/packages/",
+        "files": {
+          "conntrack_1.4.8-r1_x86_64.ipk": "7580def878858d8c65e6f1aa8845e8080a0eb366c084a41f4b0015bb03cf5255",
+          "libnetfilter-cthelper0_1.0.0-r2_x86_64.ipk": "704b095b306bbe70ae639b73a78cf9e23c856942fa34be888efaf05b7eb1cb14",
+          "libnetfilter-cttimeout1_1.0.0-r2_x86_64.ipk": "3b893be043ebb3ab8334a2dbcc59a56cb667b26341e09e9ce9c30dcd6a935706",
+          "libnetfilter-queue1_1.0.5-r4_x86_64.ipk": "7fafc58bcbdee7886efa972df3b4f040621d42b0b2a12aab59df37d82bb2be0d"
+        }
+      },
+      "kmod": {
+        "path": "targets/x86/64/kmods/6.6.159-1-e7e50fbc0aafa7443418a79928da2602/",
+        "files": {
+          "kmod-netem_6.6.159-r1_x86_64.ipk": "352f9b082fcb581ddb6a9d4cbc7e8975e1c25a40ce4f3af43b2d26d38aa0614b",
+          "kmod-sched-core_6.6.159-r1_x86_64.ipk": "4806261efca6252d6a41949dc65a34ad22757b2fbb16788a56f0cf0421c89b28",
+          "kmod-sched-prio_6.6.159-r1_x86_64.ipk": "7c02ed597ed70d8d32b6a36157ab3ac001f69dde4606d690c102585079cfbf9d",
+          "kmod-sched_6.6.159-r1_x86_64.ipk": "752944844b58376ffa626d1288083957db689a1b1fbb2852db5278dcd03287d0",
+          "kmod-veth_6.6.159-r1_x86_64.ipk": "215fc67ffa1b2edecf2b78407147f7ce1f34173ea2799d2de12de2c3446f27d0"
         }
       }
     }

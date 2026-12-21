@@ -7,11 +7,16 @@ test -z "$(ip route show default)"
 for dev in /sys/class/net/*; do test ! -e "$dev/device"; done
 . ./case
 . /etc/openwrt_release
+test "$DISTRIB_ID" = "$distribution"
 test "$DISTRIB_ARCH" = x86_64
+test "$DISTRIB_TARGET" = x86/64
+test "$(uname -m)" = x86_64
+test "$(uname -r)" = "$kernel"
 test "$DISTRIB_RELEASE" = "$firmware"
 
 dependencies() {
-    if [ "$firmware" = 25.12.7 ]; then
+    echo "$DISTRIB_ID $DISTRIB_RELEASE $DISTRIB_TARGET $DISTRIB_ARCH $(uname -r)" > evidence/system.txt
+    if [ "$package_format" = apk ]; then
         : > repos
         for index in "$PWD"/feed/*/packages.adb; do
             apk --no-network --repositories-file /dev/null verify "$index"
@@ -47,7 +52,7 @@ old_pair() {
     # The outer kit is pinned by its release SHA-256 on the host.
     tar xzf ECMPilot-v1.0.0-x86_64.tar.gz
     sh ECMPilot-1.0.0-x86_64/install.sh install
-    if [ "$firmware" = 25.12.7 ]; then
+    if [ "$package_format" = apk ]; then
         tar xzf ECMPilot-LuCI-v1.0.0-r2-x86_64.tar.gz
         sh ECMPilot-LuCI-v1.0.0-r2-x86_64/install-panel.sh update
     fi
@@ -57,7 +62,7 @@ new_pair() {
     cd new
     usign -V -p ecmpilot.pub -m SHA256SUMS -x SHA256SUMS.sig
     sha256sum -c SHA256SUMS
-    if [ "$firmware" = 25.12.7 ]; then
+    if [ "$package_format" = apk ]; then
         mkdir keys
         cp ecmpilot.rsa.pub keys/
         offline_apk() { apk --no-network --repositories-file /dev/null --keys-dir "$PWD/keys" "$@"; }

@@ -9,7 +9,9 @@ ARM = [{"system": s, "arch": "aarch64_" + a}
        for s in ("ow24", "ow25", "iw24", "iw25")
        for a in ("generic", "cortex-a53", "cortex-a72", "cortex-a76")]
 X86 = [{"ram": r, "version": "25.12.7", "mode": "memory"} for r in (256, 384, 512, 1024)]
-X86 += [{"ram": 1024, "version": v, "mode": "upgrade"} for v in ("25.12.7", "24.10.8", "24.10.7", "25.12.2")]
+X86 += [{"ram": 1024, "version": v, "mode": mode}
+        for mode in ("upgrade", "rollback")
+        for v in ("25.12.7", "24.10.8", "24.10.7", "25.12.2")]
 
 
 def main():
@@ -30,7 +32,7 @@ def main():
         wanted = set(branch.removeprefix("codex/verified-cases-").split("-"))
         arm_cases = {c["system"] + c["arch"].rsplit("-", 1)[-1].removeprefix("aarch64_"): c for c in arm}
         x86_cases = {("m" + str(c["ram"]) if c["mode"] == "memory"
-                      else "u" + c["version"].replace(".", "")): c for c in x86}
+                      else c["mode"][0] + c["version"].replace(".", "")): c for c in x86}
         if wanted - (arm_cases.keys() | x86_cases.keys()):
             raise SystemExit("Unknown router case")
         arm = [c for code, c in arm_cases.items() if code in wanted]

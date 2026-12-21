@@ -119,13 +119,14 @@ def summarize(out, report):
     board = (out / "system.txt").read_text().split()
     require(board == [report["distribution"], report["version"], "x86/64", report["arch"], report["kernel"]],
             "Wrong firmware identity")
-    stages = ["new", "final"]
+    stages = ["new", "old"] if report["rollback"] else ["new", "final"]
     if report["upgrade"]:
         stages.insert(0, "old")
     for tag in stages:
         versions = dict(line.split() for line in (out / f"{tag}-versions.txt").read_text().splitlines())
         core = "1.0.0-r1" if tag == "old" else version
-        panel = "1.0.0-r2" if tag == "old" and report["version"].startswith("25.") else core
+        old_panel_update = tag == "old" and report["upgrade"] and report["version"].startswith("25.")
+        panel = "1.0.0-r2" if old_panel_update else core
         require(versions == {"ecmp-optimizer": core, "luci-app-ecmp-optimizer": panel},
                 f"{tag} package versions {versions}")
         snap, state = read(tag + "-snapshot"), read(tag + "-status")
@@ -138,6 +139,16 @@ def summarize(out, report):
             require((out / f"{tag}-{suffix}.txt").read_bytes() == (out / f"new-{suffix}.txt").read_bytes(),
                     f"{suffix} changed")
         report[tag + "_packages"] = versions
+
+    if report["rollback"]:
+        require(not (out / "removed-versions.txt").read_text().strip(), "Packages still installed")
+        keys = (out / "base-keys.txt").read_bytes()
+        require(keys and all((out / f"{stage}-keys.txt").read_bytes() == keys
+                             for stage in ("new", "old", "removed")), "System trust changed")
+        require("table ip ecmp_optimizer" in (out / "stopped-nft.txt").read_text(), "Early withdrawal")
+        require("table ip ecmp_optimizer" not in (out / "removed-nft.txt").read_text(), "Residual table")
+        report.update(settings_preserved=True, luci_rpc=True, system_trust_unchanged=True, removed=True)
+        return
 
     start, active, final = read("new_start"), read("both_ready"), read("final-status")
     samples = [json.loads(line) for line in (out / "samples.jsonl").read_text().splitlines()]

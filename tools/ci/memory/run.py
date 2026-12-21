@@ -63,9 +63,9 @@ def prepare(args, work):
         # Rolling indexes must verify against the keys in the pinned guest.
         for name in (["packages.adb"] if apk else ["Packages.gz", "Packages.sig"]):
             downloads.append((base + feed["path"] + name, folder / name, None))
-    if args.upgrade:
+    if args.upgrade or args.rollback:
         for tag, (name, digest) in OLD.items():
-            if not apk and tag.startswith("luci-"):
+            if (args.rollback or not apk) and tag.startswith("luci-"):
                 continue
             url = f"https://github.com/nxtrace/ECMPilot/releases/download/{tag}/{name}"
             downloads.append((url, payload / name, digest))
@@ -101,7 +101,8 @@ def prepare(args, work):
         shutil.copyfile(HERE / name, payload / name)
     (payload / "case").write_text(
         f"distribution={distro}\nkernel={image['kernel']}\npackage_format={'apk' if apk else 'ipk'}\n"
-        f"firmware={args.version}\nram={args.ram}\nupgrade={int(args.upgrade)}\nversion={version}\n"
+        f"firmware={args.version}\nram={args.ram}\nversion={version}\n"
+        f"upgrade={int(args.upgrade)}\nrollback={int(args.rollback)}\n"
     )
     env = dict(os.environ, CGO_ENABLED="0", GOOS="linux", GOARCH="amd64", GOAMD64="v1",
                GOWORK="off", GOTOOLCHAIN="local", GOPROXY="off", GOFLAGS="")
@@ -180,7 +181,7 @@ def boot(args, work):
     prompt = re.compile(rb"root@(?:\(none\)|OpenWrt|ImmortalWrt):[^#\r\n]*#")
     print(f"{distro} {args.version} {args.ram} MiB, {accel}, no NIC", flush=True)
     start = time.monotonic()
-    end = start + (1050 if args.upgrade else 1730)
+    end = start + (360 if args.rollback else 1050 if args.upgrade else 1730)
     env = {"PATH": os.environ["PATH"], "HOME": str(work), "TMPDIR": str(work), "LC_ALL": "C"}
     with (args.output / "serial.log").open("wb") as log, selectors.DefaultSelector() as sel:
         vm = subprocess.Popen(cmd, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -233,21 +234,27 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", choices=IMAGES, default="25.12.7")
     parser.add_argument("--ram", type=int, required=True, choices=(256, 384, 512, 1024))
-    parser.add_argument("--upgrade", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--upgrade", action="store_true")
+    mode.add_argument("--rollback", action="store_true")
     parser.add_argument("--packages", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if (os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_OS") != "Linux"
             or os.environ.get("RUNNER_ARCH") != "X64" or os.geteuid() == 0):
         parser.error("Use a non-root x64 Linux GitHub Actions runner")
-    if (args.upgrade and args.ram != 1024) or (not args.upgrade and args.version != "25.12.7"):
-        parser.error("Upgrades require 1024 MiB. Memory checks require OpenWrt 25.12.7")
+    if args.upgrade or args.rollback:
+        if args.ram != 1024:
+            parser.error("Upgrades and rollbacks require 1024 MiB")
+    elif args.version != "25.12.7":
+        parser.error("Memory checks require OpenWrt 25.12.7")
     os.umask(0o077)
     args.output.mkdir(parents=True, exist_ok=True)
     if any(args.output.iterdir()):
         parser.error("Use an empty evidence directory")
     image = IMAGES[args.version]
-    result = {"passed": False, "upgrade": args.upgrade, "nominal_mib": args.ram, "openwrt": args.version,
+    result = {"passed": False, "upgrade": args.upgrade, "rollback": args.rollback,
+              "nominal_mib": args.ram, "openwrt": args.version,
               "distribution": image["distribution"], "version": args.version, "kernel": image["kernel"],
               "arch": "x86_64"}
     try:

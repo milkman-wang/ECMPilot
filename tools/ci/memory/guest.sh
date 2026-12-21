@@ -57,6 +57,14 @@ for server in server second alternate; do
 done
 client() { ip netns exec client ./fixture "$1"; }
 client other >evidence/alternate-before.txt
+trust() {
+    if [ "$package_format" = apk ]; then
+        sha256sum /etc/apk/keys/*
+    else
+        sha256sum /etc/opkg/keys/*
+    fi
+}
+if [ "$rollback" = 1 ]; then trust > evidence/base-keys.txt; fi
 stage initial_install
 if [ "$upgrade" = 1 ]; then sh setup.sh old; else sh setup.sh new; fi
 test "$(uci get ecmp_optimizer.main.enabled)" = 0
@@ -136,18 +144,20 @@ wait_state() {
     echo "timeout: $phase"
     exit 1
 }
+versions() {
+    if [ "$package_format" = apk ]; then
+        awk '/^P:/{p=substr($0,3)} /^V:/&&(p=="ecmp-optimizer"||p=="luci-app-ecmp-optimizer"){print p,substr($0,3)}' /lib/apk/db/installed
+    else
+        opkg list-installed | awk '$1=="ecmp-optimizer"||$1=="luci-app-ecmp-optimizer"{print $1,$3}'
+    fi
+}
 snapshot() {
     for i in $(seq 1 20); do
         if ubus list | grep -qx luci.ecmp_optimizer; then break; fi
         sleep 1
     done
-    if [ "$package_format" = apk ]; then
-        awk '/^P:/{p=substr($0,3)} /^V:/&&(p=="ecmp-optimizer"||p=="luci-app-ecmp-optimizer"){print p,substr($0,3)}' /lib/apk/db/installed > "evidence/$1-versions.txt"
-        sha256sum /etc/apk/keys/* > "evidence/$1-keys.txt"
-    else
-        opkg list-installed | awk '$1=="ecmp-optimizer"||$1=="luci-app-ecmp-optimizer"{print $1,$3}' > "evidence/$1-versions.txt"
-        sha256sum /etc/opkg/keys/* > "evidence/$1-keys.txt"
-    fi
+    versions > "evidence/$1-versions.txt"
+    trust > "evidence/$1-keys.txt"
     test -z "$(uci changes ecmp_optimizer)"
     /etc/init.d/ecmp-optimizer enabled
     sha256sum /etc/config/ecmp_optimizer > "evidence/$1-config.txt"
@@ -167,6 +177,57 @@ checkpoint() {
         wc -l < "evidence/$id.log" >> "evidence/$1-counts.txt"
     done
 }
+
+stop_core() {
+    /etc/init.d/ecmp-optimizer stop
+    for i in $(seq 1 25); do
+        if ! pidof ecmp-optimizer >/dev/null; then return 0; fi
+        sleep 1
+    done
+    return 1
+}
+
+if [ "$rollback" = 1 ]; then
+    wait_state new_start 40
+    snapshot new
+    stage rollback
+    stop_core
+    nft -n list table ip ecmp_optimizer >evidence/stopped-nft.txt
+    sh setup.sh rollback
+    if ! pidof ecmp-optimizer >/dev/null; then /etc/init.d/ecmp-optimizer start; fi
+    wait_state old_start 40
+    snapshot old
+    stage remove
+    stop_core
+    /etc/init.d/ecmp-optimizer disable
+    /etc/init.d/ecmp-optimizer withdraw
+    for pkg in luci-app-ecmp-optimizer ecmp-optimizer; do
+        if [ "$package_format" = apk ]; then
+            apk --no-network --repositories-file /dev/null del "$pkg"
+        else
+            opkg remove "$pkg"
+        fi
+    done
+    versions >evidence/removed-versions.txt
+    trust >evidence/removed-keys.txt
+    for i in $(seq 1 20); do
+        if ! ubus list | grep -Eq '^(luci[.]ecmp_optimizer|ecmp-optimizer)$'; then break; fi
+        sleep 1
+    done
+    ubus list >evidence/removed-ubus.txt
+    if grep -Eq '^(luci[.]ecmp_optimizer|ecmp-optimizer)$' evidence/removed-ubus.txt; then exit 1; fi
+    test ! -e /usr/sbin/ecmp-optimizer
+    test ! -e /etc/init.d/ecmp-optimizer
+    test ! -e /usr/libexec/rpcd/luci.ecmp_optimizer
+    test ! -e /www/luci-static/resources/view/ecmp-optimizer.js
+    test ! -e /var/run/ecmp-optimizer/status.json
+    if pidof ecmp-optimizer >/dev/null; then exit 1; fi
+    nft list tables >evidence/removed-nft.txt
+    grep -qx 'table inet fw4' evidence/removed-nft.txt
+    if grep -qx 'table ip ecmp_optimizer' evidence/removed-nft.txt; then exit 1; fi
+    stage complete
+    exit 0
+fi
 
 if [ "$upgrade" = 1 ]; then
     wait_state old_start 40
@@ -225,12 +286,7 @@ ip netns exec primary tc -s qdisc show dev srvpeer >evidence/queues.txt
 test -z "$(ip route show default)"
 nft -n list table ip ecmp_optimizer >evidence/final-nft.txt
 du -sk /var/run/ecmp-optimizer/history >evidence/volatile.txt
-/etc/init.d/ecmp-optimizer stop
-for i in $(seq 1 25); do
-    if ! pidof ecmp-optimizer >/dev/null; then break; fi
-    sleep 1
-done
-if pidof ecmp-optimizer >/dev/null; then exit 1; fi
+stop_core
 du -sk /etc/ecmp-optimizer/history >evidence/persisted.txt
 find /etc/ecmp-optimizer/history -type f -exec wc -c {} \; >evidence/archives.txt
 checkpoint stopped

@@ -58,8 +58,13 @@ old_pair() {
     fi
 }
 
-new_pair() {
-    cd new
+install_pair() {
+    if [ "$1" = rollback ]; then
+        tar xzf ECMPilot-v1.0.0-x86_64.tar.gz
+        cd ECMPilot-1.0.0-x86_64
+    else
+        cd new
+    fi
     usign -V -p ecmpilot.pub -m SHA256SUMS -x SHA256SUMS.sig
     sha256sum -c SHA256SUMS
     if [ "$package_format" = apk ]; then
@@ -70,14 +75,15 @@ new_pair() {
         offline_apk add --simulate ./*.apk
         offline_apk add ./*.apk
     else
-        opkg --noaction install ./*.ipk
-        opkg install ./*.ipk
+        if [ "$1" = rollback ]; then set -- --force-downgrade; else set --; fi
+        opkg "$@" --noaction install ./*.ipk
+        opkg "$@" install ./*.ipk
     fi
 }
 
 case "$1" in
     deps) dependencies ;;
     old) old_pair ;;
-    new) new_pair ;;
+    new|rollback) install_pair "$1" ;;
     *) exit 2 ;;
 esac

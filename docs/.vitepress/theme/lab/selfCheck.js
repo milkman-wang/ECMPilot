@@ -1,91 +1,126 @@
-export function checkSteps(t) {
-  function question(key, label, hint, options) {
-    return { key, label, hint, options: { ...options, unknown: t('不确定', 'Unsure') } }
+export function checkSteps(t, a = {}) {
+  function question(key, label, hint, options, optional = false) {
+    return { key, label, hint, options: optional ? options : { ...options, unknown: t('不确定', 'Unsure') }, optional }
   }
-  return [
+  const bypass = a.flow === 'bypass'
+  const side = a.uplink === 'side'
+  const noControl = side && ['bridge', 'no'].includes(a.control)
+  const privateWan = a.wan === 'private'
+  const unsupportedTransport = ['udp', 'ipv6'].includes(a.protocol)
+  const steps = [
     {
-      title: t('系统与设备', 'System'),
+      title: t('路由器与系统', 'Router and system'),
       questions: [
         question('firmware', t('系统', 'Firmware'), t('在 LuCI「状态 → 概览」查看固件版本。', 'Check the firmware name in LuCI under Status → Overview.'), {
           openwrt: 'OpenWrt', immortalwrt: 'ImmortalWrt', other: t('其他', 'Other')
         }),
-        question('release', t('稳定版系列', 'Stable release'), t('按版本号前两段选择，快照版选「其他」。', 'Use the first two version numbers. For snapshot builds, choose Other.'), {
+        question('release', t('系统版本', 'Release'), t('稳定版看版本号前两段，快照版（SNAPSHOT）选「其他」。', 'Use the first two version numbers. For snapshot builds, choose Other.'), {
           '24.10': '24.10', '25.12': '25.12', other: t('其他', 'Other')
         }),
-        question('arch', t('软件包架构', 'Package architecture'), t('查看 /etc/openwrt_release 的 DISTRIB_ARCH。aarch64 属于 ARM64。', 'Read DISTRIB_ARCH in /etc/openwrt_release. An aarch64 build is ARM64.'), {
+        question('arch', t('处理器架构', 'Processor architecture'), t('查看 /etc/openwrt_release 的 DISTRIB_ARCH。aarch64 属于 ARM64。', 'Read DISTRIB_ARCH in /etc/openwrt_release. An aarch64 build is ARM64.'), {
           x86_64: 'x86_64', arm64: 'ARM64', other: t('其他', 'Other')
         }),
         question('memory', t('总内存', 'Total RAM'), t('查看设备标称内存，虚拟机看分配量。', 'Check installed RAM or the memory assigned to the VM.'), {
-          small: '≤ 256 MiB', low: '257–511 MiB', normal: '512–1023 MiB', large: '≥ 1 GiB'
+          small: '≤ 256 MiB', low: '257–383 MiB', middle: '384–511 MiB', normal: '512–1023 MiB', large: '≥ 1 GiB'
         })
       ]
     },
     {
-      title: t('网络与出口', 'Network'),
+      title: t('网络连接方式', 'Internet connection'),
       questions: [
-        question('role', t('设备角色', 'Router role'), t('按这段连接的实际拓扑选择。旁路设备也可承担出口 NAT。', 'Follow this connection. A side router can perform source NAT too.'), {
-          gateway: t('主路由', 'Gateway'), side: t('旁路由', 'Side router'), host: t('本机客户端', 'Local client'), bridge: t('仅桥接或旁听', 'Bridge or tap only')
-        }),
-        question('flow', t('目标连接', 'Traffic path'), t('确认是这台设备转发、由它直接发起，还是走其他网关。', 'Check which device forwards or originates the outer connection.'), {
-          forward: t('经过本机转发', 'Forwarded'), local: t('本机发起', 'Local'), bypass: t('绕过本机', 'Bypasses router')
-        }),
-        question('control', t('可指定出口源端口', 'Can set the source port'), t('核对本机能否对该连接执行源 NAT。只能看到流量还不够。', 'Check whether source NAT can set the port on this device. Visibility alone is insufficient.'), {
-          yes: t('可以', 'Yes'), no: t('不能', 'No')
-        }),
-        question('wan', t('WAN IPv4', 'WAN IPv4'), t('在 LuCI「网络 → 接口」查看实际出口。私有地址和共享地址都选「非公网」。', 'Check the active WAN under Network → Interfaces. Count private and shared addresses as non-public.'), {
-          public: t('固定公网', 'Static public'), dynamic: t('动态公网', 'Dynamic public'), private: t('非公网', 'Non-public'), none: t('无 IPv4', 'No IPv4')
-        }),
-        question('nat', t('上级 NAT', 'Upstream NAT'), t('从本机 WAN 向外看，检查光猫、上级路由和运营商是否再次转换地址。', 'Check for translation beyond this WAN at the modem, another gateway or the ISP.'), {
-          none: t('无', 'None'), single: t('单层 NAT', 'One NAT'), cgnat: 'CGNAT', multi: t('多层 NAT', 'Multiple NATs')
-        }),
-        question('mapping', t('公网映射', 'Public mapping'), t('同一出口和目标下，比较相同源端口多次重连时对端看到的公网地址和端口。', 'Compare the public IP and port seen by the peer on repeated connections with the same WAN, endpoint and source port.'), {
-          stable: t('端口保持', 'Port preserved'), translated: t('固定改写', 'Fixed rewrite'), unstable: t('映射不稳', 'Unstable')
-        })
-      ]
+        question('flow', t('你想优化的服务通过哪台设备联网？', 'Which device connects this service to the internet?'),
+          t('看这条连接实际经过的设备。只用这台路由器查询域名，选「走其他路由器」。', 'Follow the connection itself. If this router only handles DNS, choose another router.'), {
+            forward: t('电脑或手机经这台路由器', 'Computer or phone via this router'),
+            local: t('代理或 VPN 在路由器上运行', 'Proxy or VPN runs on this router'),
+            bypass: t('走其他路由器', 'Via another router')
+          }),
+        !bypass && question('uplink', t('这台 OpenWrt 如何连接互联网？', 'How does this router get online?'),
+          t('查看「网络 → 接口」。PPPoE 是拨号，DHCP 是自动分配。光猫只做桥接时，按路由器的连接方式选。', 'Check Network → Interfaces. PPPoE means dial-up and DHCP means automatic assignment. For a bridged modem, choose the router’s own connection method.'), {
+            dial: t('直接拨号', 'Dials the ISP'),
+            auto: t('运营商自动分配', 'Automatic IP from ISP'),
+            static: t('运营商指定静态地址', 'Static IP from ISP'),
+            behind: t('接在光猫或其他路由器后', 'Behind a modem or router'),
+            side: t('旁路由', 'Side router')
+          }),
+        !bypass && side && question('control', t('旁路由能为这条连接分配端口吗？', 'Can the side router assign the outgoing port?'),
+          t('核对这台设备是否发起连接或执行源地址转换（SNAT）。只做桥接、旁听或域名解析无法分配端口。', 'Check whether this device originates the connection or applies source NAT (SNAT). A bridge, traffic monitor or DNS server alone cannot assign ports.'), {
+            yes: t('可以分配', 'Yes'), bridge: t('只桥接或旁听', 'Bridge or tap only'), no: t('不能分配', 'No')
+          }),
+        !bypass && !noControl && question('wan', t('这台路由器是否拥有公网 IPv4 地址？', 'Does this router have a public IPv4 address?'),
+          t('在「网络 → 接口」查看实际线路的 WAN IPv4，与同一线路对外显示的地址比较。10.0.0.0/8、172.16.0.0/12、192.168.0.0/16 是私网，100.64.0.0/10 是共享地址。', 'In Network → Interfaces, compare the active WAN IPv4 with the public address seen on that same connection. Private ranges are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. The shared range is 100.64.0.0/10.'), {
+            public: t('固定公网 IPv4', 'Static public IPv4'),
+            dynamic: t('动态公网 IPv4', 'Dynamic public IPv4'),
+            private: t('私网或共享地址', 'Private or shared IP'),
+            none: t('仅 IPv6 或无 IPv4', 'IPv6 only or no IPv4')
+          }),
+        !bypass && !noControl && privateWan && question('nat', t('哪台设备把地址转换为公网地址？', 'Where does the address change to a public IP?'),
+          t('查看光猫或上级路由器的外网地址。运营商共享地址常见于 CGNAT，经过多次转换则选「多层转换」。', 'Check the modem or upstream router’s WAN address. An ISP may share a public IP using CGNAT. Choose multiple layers for more than one translation.'), {
+            single: t('光猫或上级路由器', 'Modem or router'), cgnat: t('运营商', 'ISP'), multi: t('多层转换', 'Multiple layers')
+          }),
+        !bypass && !noControl && privateWan && question('mapping', t('多次连接同一服务器时，服务器看到的地址和端口是否保持一致？', 'Does the server see the same address and port on each connection?'),
+          t('经许可后，在同一线路用相同源端口，间隔不同时间重连同一地址和端口。请服务方核对记录。', 'With permission, reconnect to the same IP and port over the same WAN using the same source port. Vary the idle time and check the server logs.'), {
+            stable: t('地址一致，端口保持原值', 'Same IP and original port'),
+            translated: t('地址一致，端口改写后固定', 'Same IP and fixed rewritten port'),
+            unstable: t('地址或端口常变化', 'IP or port often changes'),
+            untested: t('尚未测试', 'Not tested')
+          }, true)
+      ].filter(Boolean)
     },
     {
-      title: t('业务与许可', 'Service'),
+      title: t('想优化的服务', 'Your service'),
       questions: [
-        question('service', t('业务类型', 'Service type'), t('选择真正建立外层连接的应用。', 'Identify the application opening the outer connection.'), {
-          proxy: t('代理', 'Proxy'), vpn: 'VPN', remote: t('远程访问', 'Remote access'), api: t('接口或数据库', 'API or database'), other: t('其他', 'Other')
-        }),
-        question('protocol', t('外层协议', 'Outer transport'), t('查看客户端到网关的传输协议。隧道内的 TCP 可能由 UDP 承载。', 'Check the client-to-gateway transport. A UDP tunnel can carry TCP inside.'), {
-          tcp: 'IPv4 TCP', udp: 'UDP / QUIC', ipv6: 'IPv6'
-        }),
-        question('endpoint', t('远端地址和端口', 'Remote IP and port'), t('确认公网 IPv4 和 TCP 端口。域名有多个结果时需选定可核实的公网 IPv4。', 'Check the public IPv4 and TCP port. If a name returns multiple addresses, choose the public IPv4 used by the service.'), {
-          fixed: t('两者固定', 'Both fixed'), dns: t('域名可核对', 'Verifiable DNS'), variable: t('无法固定', 'Unstable')
-        }),
-        question('line', t('实际出口', 'Actual egress'), t('核对该客户端和该目标实际走的设备。单 WAN 也可用。', 'Check which device carries this client’s traffic to the target. A single WAN is sufficient.'), {
-          single: t('单 WAN', 'One WAN'), pinned: t('多线已固定', 'Pinned WAN'), variable: t('线路不固定', 'Varies')
-        }),
-        question('permission', t('定期探测许可', 'Permission to probe'), t('确认服务方允许定期建立 TCP 连接，握手后即关闭。观察模式也会探测。', 'Confirm permission for periodic TCP handshakes followed by immediate close. Observe mode sends probes too.'), {
-          yes: t('已许可', 'Allowed'), no: t('不允许', 'Denied')
-        })
-      ]
+        question('service', t('服务类型', 'Service type'),
+          t('选择与远端服务器建立连接的应用。', 'Choose the application that connects to the remote server.'), {
+            proxy: t('代理', 'Proxy'), vpn: 'VPN', remote: t('远程访问', 'Remote access'), api: t('接口或数据库', 'API or database'), other: t('其他', 'Other')
+          }),
+        question('protocol', t('服务实际使用什么协议？', 'Which protocol connects to the server?'),
+          t('查看客户端到服务器的外层协议。隧道内的 TCP 也可能由 UDP 承载。', 'Check the outer transport in the client settings. A UDP tunnel can carry TCP inside.'), {
+            tcp: 'IPv4 TCP', udp: 'UDP / QUIC', ipv6: 'IPv6'
+          }),
+        !unsupportedTransport && question('endpoint', t('服务器地址、端口和出口线路能确定吗？', 'Can you pin down the server, port and internet connection?'),
+          t('需要确定公网 IPv4、TCP 端口和实际线路。单线可用。多线要确认该服务走哪条线路。域名需核对实际连接的地址。', 'Confirm the public IPv4 address, TCP port and outgoing WAN. One WAN works. With several, identify which one carries this service. For a hostname, check the IP actually used.'), {
+            fixed: t('地址、端口和线路固定', 'Fixed IP, port and WAN'),
+            dns: t('域名地址已核实，端口和线路固定', 'Verified IP for hostname, fixed port and WAN'),
+            hostname: t('只知道域名', 'Only know the hostname'),
+            variable: t('地址或端口不固定', 'IP or port varies'),
+            unpinned: t('线路不固定', 'WAN varies')
+          }),
+        !unsupportedTransport && question('permission', t('服务方允许定期测速吗？', 'Does the provider allow periodic latency tests?'),
+          t('测速会定期建立 TCP 连接，握手后立即关闭。观察模式也会测速。', 'Each test opens a TCP connection and closes it immediately after the handshake. Observe mode also runs tests.'), {
+            yes: t('允许', 'Allowed'), no: t('不允许', 'Denied')
+          })
+      ].filter(Boolean)
     },
     {
-      title: t('收益线索', 'Potential gains'),
+      title: t('预期优化效果', 'Potential gains'),
       questions: [
-        question('frequency', t('新建频率', 'New connections'), t('看外层 TCP 握手次数。复用一条隧道的请求只算一次建连。', 'Count outer TCP handshakes. Many requests on a single tunnel count as one connection.'), {
-          frequent: t('经常新建', 'Frequent'), occasional: t('偶尔新建', 'Occasional'), reuse: t('长期复用', 'Long-lived')
-        }),
-        question('delay', t('端口间延迟差', 'RTT by source port'), t('在同一出口和目标上比较多次握手。仅一次较快不算稳定差异。', 'Compare repeated handshakes on the same WAN and target. A single fast sample is inconclusive.'), {
-          repeatable: t('可重复', 'Repeatable gap'), none: t('差异不明显', 'No clear gap'), untested: t('尚未测量', 'Untested')
-        }),
-        question('verify', t('核实公网映射', 'Mapping checks'), t('通过受控对端或服务方记录，按时间和目标比对多条连接的公网地址和源端口。', 'Match several connections by time and target against public IP and source port records at a controlled peer or the provider.'), {
-          checked: t('已多次核实', 'Checked repeatedly'), can: t('可以核实', 'Can check'), cannot: t('无法核实', 'Cannot check')
-        })
+        question('frequency', t('多久新建一次连接？', 'How often do new connections start?'),
+          t('按外层 TCP 连接计数。一条隧道内的多次请求只算一次建连。', 'Count outer TCP connections. Many requests over the same tunnel count as one connection.'), {
+            frequent: t('经常新建', 'Frequently'), occasional: t('偶尔新建', 'Occasionally'), reuse: t('长期复用一条连接', 'One long-lived connection')
+          }),
+        question('delay', t('连接同一服务器时，延迟差别明显吗？', 'Do you see clear latency differences on the same server?'),
+          t('同一线路、同一目标，换源端口后多次复测。偶尔一次快慢变化可能只是网络抖动。', 'Change only the source port. Retest on the same WAN and server. A single difference may be jitter.'), {
+            repeatable: t('换端口能重复出现', 'Repeatable by port'), jitter: t('偶尔波动', 'Occasional spikes'),
+            none: t('差别不明显', 'No clear gap'), untested: t('尚未测试', 'Not tested')
+          })
       ]
     }
   ]
+  if (a.firmware === 'other' || a.release === 'other' || ['arm64', 'other'].includes(a.arch)) return steps.slice(0, 1)
+  if (bypass || noControl || a.wan === 'none' || (privateWan && a.mapping === 'unstable')) return steps.slice(0, 2)
+  if (unsupportedTransport || a.permission === 'no' || ['variable', 'unpinned'].includes(a.endpoint)) return steps.slice(0, 3)
+  return steps
 }
 
 export function assess(a, t) {
   const compatibility = ['compatibility', t('系统要求', 'System requirements')]
   const preflight = ['start/preflight', t('安装检查', 'Preflight checks')]
   const service = ['start/prepare', t('核对业务', 'Check the service')]
-  const route = ['practice/multi-wan', t('核对出口', 'Check egress')]
-  const nat = ['troubleshooting/nat', t('核对映射', 'Check NAT')]
+  const route = ['start/preflight#' + t('看连接经过哪台设备', 'trace-the-connection'), t('核对网络', 'Check the connection')]
+  const line = ['practice/multi-wan', t('核对线路', 'Check the WAN')]
+  const wan = ['start/preflight#' + t('核对-wan-ipv4', 'compare-wan-ipv4-addresses'), t('核对地址', 'Check the address')]
+  const dns = ['practice/dynamic-ip', t('核对域名', 'Check DNS')]
+  const nat = ['start/preflight#' + t('上游还有-nat-时', 'check-an-upstream-nat'), t('如何测试', 'Test the mapping')]
   const experiment = ['evaluation/experiment', t('自测指南', 'Test for a gain')]
   const unknown = (...keys) => keys.some(key => !a[key] || a[key] === 'unknown')
 
@@ -94,31 +129,32 @@ export function assess(a, t) {
   const benefit = { key: 'benefit', title: t('优化收益预期', 'Expected benefit'), notes: [] }
 
   if (a.firmware === 'other' || a.release === 'other')
-    system.notes.push(t('仅支持 OpenWrt 与 ImmortalWrt 的 24.10、25.12 稳定版。', 'Only stable OpenWrt and ImmortalWrt 24.10 and 25.12 are supported.'))
+    system.notes.push(t('支持 OpenWrt 和 ImmortalWrt 24.10、25.12 稳定版。', 'Use stable OpenWrt or ImmortalWrt 24.10 or 25.12.'))
   if (a.arch === 'arm64')
-    system.notes.push(t('ARM64 套件尚未发布。', 'No ARM64 kit has been released.'))
+    system.notes.push(t('ARM64 套件尚未发布。', 'The ARM64 kit is still a release candidate.'))
   if (a.arch === 'other')
     system.notes.push(t('目前仅发布 x86_64 套件。', 'Only the x86_64 kit is available.'))
 
   if (system.notes.length) {
     system.state = 'stop'
     system.label = t('超出发布范围', 'Outside release scope')
-  } else if (unknown('firmware', 'release', 'arch', 'memory') || ['small', 'low'].includes(a.memory)) {
+  } else if (unknown('firmware', 'release', 'arch', 'memory') || ['small', 'low', 'middle'].includes(a.memory)) {
     system.state = 'review'
     system.label = t('需核实', 'Check first')
     if (unknown('firmware', 'release', 'arch', 'memory'))
-      system.notes.push(t('核对固件、版本、软件包架构和内存。', 'Confirm the firmware, release, package architecture and RAM.'))
+      system.notes.push(t('在系统概览核对设备信息。', 'Confirm the firmware, release, package architecture and RAM.'))
     if (a.memory === 'small')
       system.notes.push(t('总内存不超过 256 MiB，探测暂停后可能无法恢复。', 'At 256 MiB or less, probing may be unable to resume after a pause.'))
     if (a.memory === 'low')
-      system.notes.push(t('建议至少 512 MiB，先核对日常可用内存。', '512 MiB or more is advised. Check available RAM under normal load.'))
+      system.notes.push(t('内存偏少，建议至少 512 MiB。', 'Memory is tight. Aim for at least 512 MiB.'))
+    if (a.memory === 'middle')
+      system.notes.push(t('轻负载下可用内存宜超过 256 MiB。', 'For light loads, check that more than 256 MiB remains available.'))
   } else {
     system.state = 'pass'
     system.label = t('符合发布范围', 'Within release scope')
-    system.notes.push(t('安装前仍需核对内核、依赖和空间。', 'Check the kernel, dependencies and free space before installing.'))
+    system.notes.push(t('安装前核对内核、依赖和空间。', 'Check the kernel, dependencies and free space before installing.'))
   }
 
-  // Keep the most restrictive finding and its action, while showing other relevant checks.
   function issue(state, link, note) {
     if (!network.state || (state === 'stop' && network.state !== 'stop')) {
       network.state = state
@@ -126,69 +162,89 @@ export function assess(a, t) {
     }
     network.notes.push(note)
   }
-  if (a.permission !== 'yes')
-    issue(a.permission === 'no' ? 'stop' : 'review', service, t('未经许可，保持停用。观察模式也会探测。', 'Keep the target disabled without permission. Observe mode also sends probes.'))
-  if (['udp', 'ipv6'].includes(a.protocol) || a.wan === 'none')
-    issue('stop', service, t('外层连接和出口需支持 IPv4 TCP。', 'The outer connection and WAN must support IPv4 TCP.'))
-  if (a.role === 'bridge' || a.flow === 'bypass' || a.control === 'no')
-    issue('stop', route, t('需由能指定源端口的设备转发或发起连接。', 'The device must forward or originate the connection and control its source port.'))
-  if (a.endpoint === 'variable')
-    issue('stop', service, t('需稳定的远端 IPv4 和 TCP 端口。', 'Use a stable remote IPv4 address and TCP port.'))
-  if (a.line === 'variable')
-    issue('stop', route, t('先固定该目标的实际出口。', 'Pin the target to a known egress first.'))
-  if (a.mapping === 'unstable')
-    issue('stop', nat, t('公网映射不稳定，优选端口无法可靠复用。', 'Unstable public mappings make port reuse unreliable.'))
+  if (system.state === 'stop') {
+    network.state = 'review'
+    network.label = t('未评估', 'Not assessed')
+  } else {
+    const side = a.uplink === 'side'
+    if (a.flow === 'bypass')
+      issue('stop', route, t('连接绕过了这台路由器。', 'Traffic bypasses this router.'))
+    if (side && ['bridge', 'no'].includes(a.control))
+      issue('stop', route, t('旁路由无法分配源端口。', 'The side router cannot assign source ports.'))
+    if (a.wan === 'none' || ['udp', 'ipv6'].includes(a.protocol))
+      issue('stop', service, t('仅支持 IPv4 TCP 连接。', 'The connection must use IPv4 TCP.'))
+    if (a.wan === 'private' && a.mapping === 'unstable')
+      issue('stop', nat, t('公网地址或端口经常变化。', 'The public IP or port changes too often.'))
+    if (a.permission === 'no')
+      issue('stop', service, t('未获许可，请保持停用。', 'Keep testing disabled without permission.'))
+    if (a.endpoint === 'variable')
+      issue('stop', service, t('需要稳定的服务器地址和端口。', 'Use a stable server IP and port.'))
+    if (a.endpoint === 'unpinned')
+      issue('stop', line, t('先固定服务使用的线路。', 'Pin the service to one WAN.'))
 
-  if (unknown('service', 'protocol', 'endpoint'))
-    issue('review', service, t('核实外层协议和真实远端。', 'Confirm the outer transport and remote endpoint.'))
-  if (unknown('role', 'flow', 'control', 'wan', 'line'))
-    issue('review', route, t('核实连接经过的设备、出口 IPv4 和源端口控制权。', 'Check the traffic path, egress IPv4 and control of the source port.'))
-  if (a.mapping !== 'unstable') {
-    if (a.nat === 'cgnat' || a.nat === 'multi')
-      issue('review', nat, t('运营商或多层 NAT 需在不同间隔复核公网映射。', 'For carrier-grade or nested NAT, recheck public mappings across several idle intervals.'))
-    else if (a.mapping === 'translated')
-      issue('review', nat, t('端口被改写，需比对探测与业务的实际映射。', 'Ports are rewritten. Compare the public mappings of probes and traffic.'))
-    else if (unknown('nat', 'mapping', 'verify') || (a.wan === 'private' && a.nat === 'none') ||
-      (a.nat === 'single' && a.verify !== 'checked'))
-      issue('review', nat, t('核对上级 NAT，并在对端多次确认公网映射。', 'Identify upstream NAT and repeatedly verify the mapping at the peer.'))
-    if (a.verify === 'cannot' && network.link === nat)
-      network.notes.push(t('可请服务方协助核实。', 'Ask the service operator to help verify the mapping.'))
-  }
-  if (network.state === 'stop') network.label = t('暂不适用', 'Not suitable')
-  else if (network.state === 'review') network.label = t('先核实', 'Verify first')
-  else {
-    network.state = 'pass'
-    network.label = t('具备条件', 'Ready')
-    network.notes.push(a.wan === 'dynamic'
-      ? t('公网 IPv4 变更后需重新学习。', 'A public IPv4 change requires fresh measurements.')
-      : t('仅匹配所选出口的新连接。', 'Only new connections on the selected WAN match.'))
-    if (a.endpoint === 'dns')
-      network.notes.push(t('域名换址时需重新核对地址和许可。', 'Recheck the address and permission when DNS changes.'))
+    if (network.state === 'stop') {
+      network.label = t('暂不适用', 'Not suitable')
+    } else {
+      if (unknown('permission'))
+        issue('review', service, t('观察模式也需测速许可。', 'Observe mode also needs permission.'))
+      if (unknown('flow', 'uplink') || (side && unknown('control')))
+        issue('review', route, t('核对连接经过的设备和端口分配。', 'Check which router handles the connection and assigns ports.'))
+      if (unknown('wan'))
+        issue('review', wan, t('比对同一线路的内外地址。', 'Compare the WAN and public IPs on the same connection.'))
+      if (a.wan === 'private') {
+        if (a.mapping === 'translated')
+          issue('review', nat, t('核对测速与业务的端口是否一致。', 'Check that tests and traffic use the same rewritten port.'))
+        else if (a.mapping !== 'stable')
+          issue('review', nat, t('在服务器上核对地址和端口。', 'Check the IP and port at the server.'))
+        if (a.nat === 'cgnat' || a.nat === 'multi')
+          issue('review', nat, t('共享或多层转换需间隔复测。', 'Retest shared or nested NAT at different intervals.'))
+        else if (unknown('nat'))
+          issue('review', nat, t('确认上游谁在转换地址。', 'Find out where the address changes upstream.'))
+      }
+      if (a.endpoint === 'hostname')
+        issue('review', dns, t('核实域名实际连接的 IPv4。', 'Identify the IPv4 address the client uses.'))
+      if (unknown('service', 'protocol', 'endpoint'))
+        issue('review', service, t('核实服务协议、目标和线路。', 'Confirm the protocol, endpoint and WAN.'))
+      if (network.state === 'review') {
+        network.label = t('先核实', 'Verify first')
+      } else {
+        network.state = 'pass'
+        network.label = t('初步符合', 'Likely suitable')
+        network.notes.push(t('安装前确认能分配源端口。', 'Check source port control before installing.'))
+      }
+      if (a.wan === 'dynamic')
+        network.notes.push(t('公网地址变化后会重新学习。', 'A public IP change triggers fresh measurements.'))
+      if (a.endpoint === 'dns')
+        network.notes.push(t('域名换址后核对新地址与许可。', 'Recheck the IP and permission after DNS changes.'))
+    }
   }
 
   const ready = system.state === 'pass' && network.state === 'pass'
-  if (a.frequency === 'reuse' || a.frequency === 'occasional' || a.delay === 'none') {
+  let next = preflight
+  if (!ready) {
+    benefit.state = 'review'
+    benefit.label = t('暂不评估', 'Pending checks')
+    benefit.notes.push(t('先核实系统和网络条件。', 'Resolve the system and network checks first.'))
+    next = system.state === 'pass' ? network.link : compatibility
+  } else if (a.frequency === 'reuse' || a.frequency === 'occasional' || a.delay === 'none') {
     benefit.state = 'limited'
     benefit.label = t('收益可能有限', 'Limited potential')
     if (a.frequency === 'reuse' || a.frequency === 'occasional')
-      benefit.notes.push(t('新建机会少，既有连接不会迁移。', 'Few new connections can benefit. Existing sessions stay in place.'))
+      benefit.notes.push(t('很少新建，已有连接不会迁移。', 'Few new connections. Existing sessions stay in place.'))
     if (a.delay === 'none')
-      benefit.notes.push(t('尚未观察到稳定的延迟差。', 'No repeatable latency gap has been observed.'))
-  } else if (!ready || a.delay !== 'repeatable' || a.frequency !== 'frequent') {
+      benefit.notes.push(t('未观察到明显延迟差。', 'No clear latency gap was observed.'))
+    next = ['troubleshooting/benefit', t('收益排查', 'Review limited gains')]
+  } else if (a.delay !== 'repeatable' || a.frequency !== 'frequent') {
     benefit.state = 'review'
-    benefit.label = ready ? t('有待测量', 'Unmeasured') : t('暂不评估', 'Pending checks')
-    benefit.notes.push(ready
-      ? t('记录新建频率，复测相同源端口的延迟差。', 'Count new connections and retest the same ports for a repeatable gap.')
-      : t('先核实系统和部署条件。', 'Resolve the system and network checks first.'))
+    benefit.label = t('有待测量', 'Needs testing')
+    benefit.notes.push(a.delay === 'jitter'
+      ? t('偶尔波动不足以判断收益。', 'Occasional spikes cannot establish a gain.')
+      : t('记录新建次数，换端口复测。', 'Count new connections and retest different ports.'))
+    next = experiment
   } else {
     benefit.state = 'pass'
     benefit.label = t('值得验证', 'Worth testing')
-    benefit.notes.push(t('先观察一个目标，再比较真实握手和同期对照。', 'Observe one target, then compare real handshakes with controls from the same period.'))
+    benefit.notes.push(t('先观察一个目标，比较实际握手。', 'Observe one target and compare real handshakes.'))
   }
-  let next = preflight
-  if (system.state !== 'pass') next = compatibility
-  else if (network.link) next = network.link
-  else if (benefit.state === 'limited') next = ['troubleshooting/benefit', t('收益排查', 'Review limited gains')]
-  else if (benefit.state === 'review') next = experiment
   return { parts: [system, network, benefit], next }
 }

@@ -6,15 +6,27 @@ const props = defineProps<{ zh: boolean }>()
 const t = (zh: string, en: string) => props.zh ? zh : en
 const id = useId()
 const heading = ref<HTMLElement>()
-const steps = computed(() => checkSteps(t))
+const answers = reactive<Record<string, string>>({})
+const steps = computed(() => checkSteps(t, answers))
 const index = ref(0)
 const current = computed(() => steps.value[index.value])
 const showHelp = ref(false)
-const answers = reactive<Record<string, string>>({})
-const remaining = computed(() => current.value?.questions.filter(q => !answers[q.key]).length ?? 0)
+const remaining = computed(() => current.value?.questions.filter(q => !q.optional && !answers[q.key]).length ?? 0)
+const guide = computed(() => t('/zh/start/preflight#上游还有-nat-时', '/en/start/preflight#check-an-upstream-nat'))
+function showHint(key: string) {
+  return showHelp.value || answers[key] === 'unknown' || key === 'mapping'
+}
+function choose(key: string, value: string) {
+  answers[key] = value
+  const visible = new Set(steps.value.flatMap(step => step.questions.map(q => q.key)))
+  for (const field of Object.keys(answers)) {
+    if (!visible.has(field)) delete answers[field]
+  }
+}
 const progress = computed(() => {
-  const partial = current.value ? 1 - remaining.value / current.value.questions.length : 0
-  return (index.value + partial) / steps.value.length * 100
+  if (!current.value) return 100
+  const required = current.value.questions.filter(q => !q.optional).length
+  return (index.value + 1 - remaining.value / required) * 25
 })
 const result = computed(() => current.value ? null : assess(answers, t))
 
@@ -39,7 +51,7 @@ function reset() {
           <path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5Z"/>
           <path d="m8.5 12 2.5 2.5 5-5"/>
         </svg>
-        {{ current ? (index + 1) + ' / ' + steps.length + ' · ' + current.title : t('自检结果', 'Your results') }}
+        {{ current ? (index + 1) + ' / 4 · ' + current.title : t('自检结果', 'Your results') }}
       </span>
       <div class="ec-actions">
         <button v-if="current" type="button" class="ec-reset ec-help" :aria-expanded="showHelp"
@@ -52,15 +64,22 @@ function reset() {
     <div class="ec-progress" aria-hidden="true"><span :style="{ width: progress + '%' }"/></div>
     <div v-if="current" :id="id + '-questions'" class="ec-questions">
       <div v-for="q in current.questions" :key="q.key" class="ec-question" :data-key="q.key"
-        role="radiogroup" :aria-labelledby="id + '-' + q.key" :aria-describedby="showHelp ? id + '-hint-' + q.key : undefined">
+        role="radiogroup" :aria-labelledby="id + '-' + q.key" :aria-describedby="showHint(q.key) ? id + '-hint-' + q.key : undefined">
         <div :id="id + '-' + q.key" class="ec-label">{{ q.label }}</div>
         <div class="ec-options" :class="{ 'ec-four': Object.keys(q.options).length === 4 }">
           <label v-for="(choice, value) in q.options" :key="value">
-            <input v-model="answers[q.key]" type="radio" :name="id + '-' + q.key" :value="value"/>
+            <input type="radio" :name="id + '-' + q.key" :value="value"
+              :checked="answers[q.key] === value" @change="choose(q.key, String(value))"/>
             <span>{{ choice }}</span>
           </label>
         </div>
-        <p v-if="showHelp" :id="id + '-hint-' + q.key" class="ec-note">{{ q.hint }}</p>
+        <p v-if="showHint(q.key)" :id="id + '-hint-' + q.key" class="ec-note">
+          {{ q.hint }}
+          <template v-if="q.optional">
+            {{ t('可跳过。', 'Optional.') }}
+            <a :href="guide" target="_blank" rel="noopener noreferrer">{{ t('如何测试', 'How to test') }}</a>
+          </template>
+        </p>
       </div>
     </div>
     <div v-else-if="result" class="ec-verdict" role="status" aria-atomic="true">
@@ -93,13 +112,13 @@ function reset() {
 .ec-questions { padding: 4px var(--ec-pad) }
 .ec-question {
   display: grid;
-  grid-template-columns: minmax(128px, 24%) minmax(0, 1fr);
+  grid-template-columns: minmax(142px, 27%) minmax(0, 1fr);
   gap: 12px;
   padding: 12px 0;
   align-items: center;
 }
 .ec-question + .ec-question { border-top: 1px solid var(--vp-c-divider) }
-.ec-label { font-weight: 550 }
+.ec-label { font-weight: 550; text-wrap: pretty }
 .ec-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .ec-options label { position: relative; display: flex; min-width: 0; cursor: pointer; touch-action: manipulation }
 .ec-options input { position: absolute; width: 1px; height: 1px; left: 50%; top: 50%; opacity: 0 }
@@ -135,6 +154,7 @@ function reset() {
 .ec-check .ec-actions .ec-reset { margin: 0; min-height: 44px }
 .ec-actions .ec-restart { color: var(--vp-c-text-2) }
 .ec-question .ec-note { grid-column: 1 / -1; overflow-wrap: anywhere }
+.ec-note a { white-space: nowrap }
 .ec-footer {
   display: flex;
   align-items: center;

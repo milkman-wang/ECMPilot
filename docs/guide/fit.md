@@ -1,42 +1,46 @@
 # Is my network a good fit?
 
-Pick one service and follow its **actual outbound connection**. Answers stay on this page. The check sends no data or probes.
+Pick one service and follow its **actual internet connection**. Answers stay on this page. The check sends no data or probes.
 
 <a id="six-checks"></a>
 
 <!-- interactive -->
 
-## Step 1. Check the system and device
+## Step 1. Check the router and system
 
-In LuCI, open **Status → Overview** for the firmware and RAM. Read `DISTRIB_ARCH` in `/etc/openwrt_release`.
+Open **Status → Overview** in LuCI to check the firmware, version and RAM. For the processor architecture, check `DISTRIB_ARCH` in `/etc/openwrt_release`.
 
-- The public kit supports `x86_64` on stable OpenWrt and ImmortalWrt 24.10 and 25.12. The ARM64 candidates are unreleased. Other systems, releases and architectures are outside the release scope.
-- Aim for at least 512 MiB of total RAM and over 256 MiB available under normal load. With 256 MiB or less in total, probing may fail to resume after a pressure pause. See [system requirements](../compatibility.md).
+- The public kit supports `x86_64` on stable OpenWrt and ImmortalWrt 24.10 and 25.12. Snapshot builds are outside the release scope. The ARM64 kit is still a release candidate.
+- Aim for at least 512 MiB of total RAM. On a device with 384–511 MiB, check that more than 256 MiB remains available under light load. Below 384 MiB there is little headroom. At 256 MiB or less in total, probing may fail to resume after a pause. [System requirements](../compatibility.md)
 
-## Step 2. Identify who controls egress
+## Step 2. Check the internet connection
 
-Find the device that forwards or initiates the connection. This could be a main gateway, a side router performing source NAT, or a router running the proxy client. A device cannot help when traffic bypasses it, it only bridges or monitors traffic, or it cannot set the source port.
+Continue if the computer or phone uses this router, or the proxy or VPN client runs on it. Traffic that bypasses the router cannot benefit. A bridge or network monitor alone cannot assign ports. A side router can work when it controls the source port for this connection.
 
-Check the WAN IPv4 address under **Network → Interfaces**. A single WAN works. A dynamic public address requires fresh measurements after each change. For [multiple WANs](../practice/multi-wan.md), confirm the actual exit for this target.
+In **Network → Interfaces**, compare the IPv4 address of the WAN carrying the service with the public address seen on the same connection.
 
-With a private or shared WAN address, an upstream NAT gateway, CGNAT or nested NAT, [verify the public mapping](../troubleshooting/nat.md) first. Match repeated connections by time and target using authorized server records. Keep the target disabled if reusing a source port produces unstable public addresses or ports. Even a fixed rewrite needs verification across probes and real traffic.
+- **Static or dynamic public IPv4** lets you proceed to the service checks. An address change triggers fresh measurements. Confirm source port control before installing.
+- **Private or shared addresses** may involve upstream translation. Private ranges include `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. The shared range is `100.64.0.0/10`. Unsure? [Compare the addresses](../start/preflight.md#compare-wan-ipv4-addresses).
+- **IPv6 only or no IPv4** rules out this connection.
+
+For upstream translation, get permission to reconnect to the same server IP and port after different idle intervals. Reuse the same local source port and WAN. Ask the provider which public IP and port the server sees. Keep the target disabled if either changes frequently. With a fixed rewrite, check that tests and real traffic use the same port. Repeat the check for shared or nested NAT. [How to test](../start/preflight.md#check-an-upstream-nat)
 
 ## Step 3. Check the service and permission
 
-Open the proxy, VPN, remote access or application client settings. Find the **outer IPv4 TCP** connection and confirm its public destination IPv4 address, TCP port and WAN. UDP, QUIC and IPv6 are outside scope. For a hostname, [verify the public IPv4 address in use](../practice/dynamic-ip.md). Select that address manually if DNS returns more than one. Keep the target disabled if the endpoint or WAN cannot be pinned.
+Confirm that the client uses **IPv4 TCP** to reach the server. TCP inside a UDP or QUIC tunnel is outside scope. Identify the public IPv4 address, TCP port and outgoing WAN. For a hostname, [verify the address the client uses](../practice/dynamic-ip.md). A single WAN works. With [multiple WANs](../practice/multi-wan.md), pin the service to one.
 
-The service operator must allow periodic TCP handshakes followed by immediate close. Observe mode also sends probes. Keep probing disabled until authorized. See [choose a service](../start/prepare.md).
+Each test opens a TCP connection and closes it immediately after the handshake. Observe mode also runs tests. Keep the target disabled until the service provider grants permission. [Choose a service](../start/prepare.md)
 
-## Step 4. Estimate opportunities
+## Step 4. Estimate potential gains
 
-Count new outer TCP connections. A tunnel can carry thousands of requests while offering only one chance to choose a port. Existing connections stay in place.
+Each new outer TCP connection is a chance to choose a port. A long-lived tunnel can carry many requests with few chances to improve latency. Existing connections stay in place.
 
-Check whether handshake latency differences between source ports recur on the same WAN and target. The service operator may be able to verify the public IP and port seen at the peer. A preserved port alone does not guarantee lower latency.
+Change only the source port and repeat the test with the same WAN and server. Occasional spikes alone cannot establish a gain. No measurements yet? [Test for a gain](../evaluation/experiment.md).
 
 ## Read the result
 
 | Finding | Next step |
 | --- | --- |
-| System compatibility | For a supported system with enough resources, continue to the [preflight checks](../start/preflight.md). |
-| Network readiness | Before enabling a target, verify source port control, predictable egress, a stable endpoint, probe permission and a reliable mapping. Resolve any unknowns first. |
-| Expected benefit | No measurements yet? [Test for a gain](../evaluation/experiment.md). With frequent new connections and repeatable latency bands, observe one target and [compare real handshakes with concurrent controls](../evaluation/metrics.md). Infrequent reconnects or no clear gap [limit the potential benefit](../troubleshooting/benefit.md). |
+| System compatibility | Check the system, architecture and resources, then complete the [preflight checks](../start/preflight.md). |
+| Network readiness | Confirm source port control, a fixed endpoint and WAN, and permission to test. [Check the mapping](../troubleshooting/nat.md) if upstream translation is uncertain. |
+| Expected benefit | With frequent new connections and repeatable latency differences, observe one target and [compare real handshakes with concurrent controls](../evaluation/metrics.md). For small differences, [review limited gains](../troubleshooting/benefit.md). |

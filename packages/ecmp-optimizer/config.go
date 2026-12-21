@@ -26,6 +26,8 @@ type config struct {
 	preferred                    *excludedPorts
 	validate                     bool
 	floor                        int
+	// Optional idle TCP endpoint that keeps upstream NAT mappings alive.
+	anchor netip.AddrPort
 }
 
 var sectionName = regexp.MustCompile("^[a-zA-Z0-9_]{1,32}$")
@@ -37,6 +39,10 @@ func loadConfig() ([]config, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseConfig(text)
+}
+
+func parseConfig(text string) ([]config, error) {
 	sections := map[string]map[string]string{}
 	var names []string
 	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
@@ -108,8 +114,24 @@ func loadConfig() ([]config, error) {
 				return nil, fmt.Errorf("invalid pilot source %s", name)
 			}
 		}
+		if raw := v["anchor"]; raw != "" {
+			a, err := netip.ParseAddrPort(raw)
+			if ip := a.Addr(); err != nil || !ip.Is4() || !ip.IsGlobalUnicast() || fakeRange.Contains(ip) || a.Port() == 0 {
+				return nil, fmt.Errorf("invalid anchor %s", name)
+			}
+			c.anchor = a
+		}
 		seen[c.endpoint] = true
 		cfg = append(cfg, c)
+	}
+	// Conntrack attributes a tuple to a target by server address and port.
+	// An anchor sharing them would also collide with business connections.
+	for _, c := range cfg {
+		for _, t := range cfg {
+			if c.anchor.IsValid() && c.anchor == netip.AddrPortFrom(netip.MustParseAddr(t.address), uint16(t.port)) {
+				return nil, fmt.Errorf("%s: anchor must differ from every target endpoint", c.name)
+			}
+		}
 	}
 	return cfg, nil
 }

@@ -4,6 +4,9 @@ package main
 
 import (
 	"errors"
+	"net"
+	"net/netip"
+	"slices"
 	"syscall"
 	"time"
 )
@@ -28,11 +31,14 @@ type attempt struct {
 	ms                      float64
 	repeated, done, success bool
 	err                     error
+	anchor                  *anchorConn
 }
 type result struct {
-	owner *daemon
-	port  int
-	err   error
+	owner  *daemon
+	port   int
+	err    error
+	opened bool
+	anchor *net.TCPConn
 }
 
 type measurements struct {
@@ -142,7 +148,9 @@ func (d *daemon) finish(now time.Time) error {
 			continue
 		}
 		bindFailure := errors.Is(a.err, syscall.EADDRINUSE) || errors.Is(a.err, syscall.EADDRNOTAVAIL)
-		if probe && a.done && !a.success && !bindFailure && a.syn.at.IsZero() && now.Sub(a.start) < 500*time.Millisecond {
+		// The probe must run and finish on the same open anchor.
+		anchorFailure := probe && a.anchor != nil && (a.anchor.closed || a.anchor.conn == nil || !a.anchor.alive())
+		if probe && a.done && !a.success && !bindFailure && !anchorFailure && a.syn.at.IsZero() && now.Sub(a.start) < 500*time.Millisecond {
 			continue
 		}
 		if a.done && a.success && a.ms <= 0 && now.Sub(a.start) < 4*time.Second {
@@ -152,14 +160,19 @@ func (d *daemon) finish(now time.Time) error {
 		samples := []*sample{d.totals[a.Kind]}
 		if probe {
 			if d.studying && !d.excluded.has(port) {
-				d.study.record(a)
+				if anchorFailure {
+					d.forget(port)
+				} else {
+					d.study.record(a)
+				}
 			}
 			delete(d.reserved, port)
 			d.inflight--
 			samples = append(samples, d.round[a.Kind])
-			if bindFailure {
+			if bindFailure || anchorFailure {
 				d.observe(a, true)
-				// No SYN was sent. The path was not measured.
+				// No SYN was sent or the mapping it used is gone. The path
+				// was not measured.
 				for _, stats := range samples {
 					stats.BindError++
 				}
@@ -200,11 +213,17 @@ func (d *daemon) finish(now time.Time) error {
 		}
 		if port >= lowPort {
 			q := &d.ports[port-lowPort]
-			q.ms, q.at = 0, now.Unix()
+			if !probe && !d.anchorLive(port) {
+				// The mapping this handshake used is unknown. A voided port
+				// stays a fresh candidate.
+				q.ms = 0
+			} else {
+				q.ms, q.at = 0, now.Unix()
+			}
 			if !d.excluded.has(port) && a.success && !a.repeated && a.ms > 0 && !(probe && d.studying) {
 				if probe {
 					d.rank.record(a)
-				} else if a.ms <= d.cut {
+				} else if a.ms <= d.cut && d.anchorLive(port) {
 					q.ms = a.ms
 				}
 			}
@@ -264,7 +283,7 @@ func (s *scheduler) spacing() time.Duration {
 }
 
 func (d *daemon) canLaunch(now time.Time) bool {
-	return len(d.queue) > 0 && d.pause == "" && now.Unix() >= d.retryAfter && d.inflight < 2
+	return len(d.queue) > 0 && d.pause == "" && now.Unix() >= d.retryAfter && d.inflight+d.opening < 2
 }
 
 func (s *scheduler) nextWait(ds []*daemon, now time.Time) time.Duration {
@@ -293,6 +312,7 @@ type scheduler struct {
 	starts         uint64
 	launches       [60]minuteCount
 	results        chan result
+	held           anchorSet
 }
 
 // Round robin over the ready queues with a single global rate/concurrency
@@ -324,10 +344,18 @@ func (s *scheduler) launch(ds []*daemon, now time.Time) {
 			d.conflicts++
 			continue
 		}
-		if j.Kind == explore && d.cold && !d.studying {
-			d.initial++
+		held, open, wait, skip := s.admitAnchor(ds, d, j, now.Unix())
+		if skip {
+			delete(d.reserved, j.Port)
+			continue
 		}
-		d.inflight++
+		if wait || open {
+			// The job keeps its reservation and probes once the anchor is open.
+			d.queue = slices.Insert(d.queue, 0, j)
+		}
+		if wait {
+			continue
+		}
 		s.inFlight++
 		s.peak = max(s.peak, s.inFlight)
 		s.starts++
@@ -338,12 +366,25 @@ func (s *scheduler) launch(ds []*daemon, now time.Time) {
 		v.Count++
 		s.last = now
 		d.lastLaunch = now
+		if open {
+			// Opening an anchor is a start of its own within the same limits.
+			d.opening++
+			go func(w link, device string, remote netip.AddrPort) {
+				c, err := dialAnchor(w, device, remote, j.Port)
+				s.results <- result{owner: d, port: j.Port, err: err, opened: true, anchor: c}
+			}(d.link, d.cfg.device, d.cfg.anchor)
+			return
+		}
+		if j.Kind == explore && d.cold && !d.studying {
+			d.initial++
+		}
+		d.inflight++
 		d.totals[j.Kind].Attempted++
 		d.round[j.Kind].Attempted++
 		d.probes[j.Port] = now.Unix()
-		d.pending[j.Port] = &attempt{job: j, start: now}
+		d.pending[j.Port] = &attempt{job: j, start: now, anchor: held}
 		s.awaiting = d.pending[j.Port]
-		go func(w link, c endpoint) { s.results <- result{d, j.Port, dial(w, c, j.Port)} }(d.link, d.cfg.endpoint)
+		go func(w link, c endpoint) { s.results <- result{owner: d, port: j.Port, err: dial(w, c, j.Port)} }(d.link, d.cfg.endpoint)
 		return
 	}
 }

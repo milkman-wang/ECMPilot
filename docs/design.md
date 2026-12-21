@@ -30,6 +30,21 @@ Each pool belongs to a target, WAN, outbound address and server endpoint. A new 
 
 With suitable spares, rotation starts after 45 minutes. Ratings expire at 60 minutes. A slot can be retired a little earlier to cover the allocation lease. If the next slot is empty the connection falls back, even when later slots hold usable ports.
 
+<a id="anchor"></a>
+
+## Upstream NAT anchor
+
+Behind carrier CGNAT the server sees a second translation. Many CGNATs map endpoint-independently: while any session from an internal address and port is alive, every new connection from it gets the same public port. After the last session closes, the mapping lapses within seconds and the next connection gets another public port. A probe closes long before its port can be retested or issued, so the measured path is gone. Check this on your server first. [Check an upstream NAT](start/preflight.md#check-an-upstream-nat)
+
+With `anchor` set on a target, the first probe of a preferred port waits until an idle TCP connection from the same WAN address, device and source port to the anchor endpoint is open. The anchor stays open while the port is queued, awaiting a retest, in inventory or published, and closes once no measurement can still be used. Targets with the same WAN and anchor share it. TCP keepalive, 30 seconds idle and three probes 10 seconds apart, keeps the upstream session active.
+
+- Opening an anchor counts as a probe start within the same rate and concurrency limits. If it fails, the probe is dropped without a result and the port cools down. Three consecutive failures defer the target for 15 minutes. An anchor that dies during a probe makes it a bind error.
+- When an anchor closes, resets or times out, every measurement of that port is discarded, its slot is withdrawn and the port becomes a fresh candidate after cooldown. A retest never opens a new anchor.
+- Each WAN address and anchor endpoint holds at most 256 anchors. Each uses a socket, a Conntrack entry and one public port of the upstream NAT. Check the carrier's port quota.
+- Anchors carry the probe mark and keep their source port. They never enter selection. Business connections to the target use a different five-tuple and keep ordinary Conntrack behavior.
+
+Use a separate endpoint that accepts connections and keeps them open without sending data. Anchors cannot help when the upstream NAT maps per destination or randomizes every connection.
+
 ## Counters
 
 | Field | Meaning |
@@ -40,6 +55,7 @@ With suitable spares, rotation starts after 45 minutes. Ratings expire at 60 min
 | `non_initial`, `probe_nat` | Loose tracking of non-initial traffic and marked probes. Neither belongs in the business hit rate. |
 | `stock`, `available`, `spare`, `cooling` | Goal, unspent slots, eligible reserves and held inventory. |
 | `checked`, `kept` | Graded port retests and those meeting the quality cutoff. |
+| `anchor` | With an anchor set: endpoint, open connections, limit and the totals `opened`, `failed`, `lost`, `limited`. |
 
 Compare counter differences for one uninterrupted run. Keep Observe, Pilot and Live periods separate. See [hit rate, latency and retests](evaluation/metrics.md) for the calculations.
 

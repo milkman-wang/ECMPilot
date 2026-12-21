@@ -108,6 +108,15 @@ func available(raw string, preferred bool) (int, bool) {
 	return left, true
 }
 
+var fakeIPv4 = netip.MustParsePrefix("198.18.0.0/15")
+
+// Same rule as the core: an IPv4 global unicast endpoint outside Fake IP.
+func anchorEndpoint(raw string) (netip.AddrPort, bool) {
+	a, err := netip.ParseAddrPort(raw)
+	ip := a.Addr()
+	return a, err == nil && ip.Is4() && ip.IsGlobalUnicast() && !fakeIPv4.Contains(ip) && a.Port() != 0
+}
+
 func validText(text string, limit int) bool {
 	return utf8.ValidString(text) && utf8.RuneCountInString(text) <= limit && strings.IndexFunc(text, unicode.IsControl) < 0
 }
@@ -237,6 +246,23 @@ func validate(ctx context.Context, s *snapshot, c *config, preview bool) *proble
 		}
 		names[t.Name] = true
 		endpoints[key] = t.Name
+	}
+	// The core rejects an invalid UCI-only anchor on an enabled target and
+	// any enabled endpoint equal to it. Do not approve what it would refuse.
+	for k, a := range c.Targets {
+		raw := s.Sections[a.Name].value("anchor")
+		if !a.Enabled || raw == "" {
+			continue
+		}
+		anchor, ok := anchorEndpoint(raw)
+		if !ok {
+			return invalid(fmt.Sprintf("targets.%d.anchor", k), "锚定端点无效，请在 UCI 中修正")
+		}
+		for i, t := range c.Targets {
+			if t.Enabled && t.Address == anchor.Addr().String() && t.Port == int(anchor.Port()) {
+				return invalid(fmt.Sprintf("targets.%d.address", i), "与 "+a.Name+" 的锚定端点相同")
+			}
+		}
 	}
 	return nil
 }

@@ -80,6 +80,14 @@ Use a named `config target` section. Names have 1–32 ASCII letters, digits or 
 | --- | --- | --- | --- |
 | `exclude_ports` | `1024–60999` | `—` | Comma-separated single ports or inclusive ranges, sorted and disjoint, e.g. 8080,9000-9010. Affects ordinary NAT and random controls. Keep at least one port and allow room for concurrent sessions. |
 
+<a id="anchor"></a>
+
+## Upstream NAT anchor
+
+| Option | Type or values | Default | Effect and limits |
+| --- | --- | --- | --- |
+| `anchor` | `IPv4:port` | `—` | Only for a WAN behind an upstream NAT with endpoint-independent mapping, such as carrier CGNAT. Before the first probe of a preferred port, the core opens an idle TCP connection from that source port to this endpoint and keeps it while the measurement can be used, so later connections keep the measured public port. The endpoint must accept and hold idle connections and differ from every target endpoint. Changing it relearns the target. UCI only. [How it works](../design.md#anchor) |
+
 <a id="metadata"></a>
 
 ## Display information

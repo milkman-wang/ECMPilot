@@ -40,6 +40,9 @@ type daemon struct {
 	startup                int64
 	waitingStart           bool
 	priorDemand            int64
+	held                   anchorSet
+	anchoring              anchorStats
+	opening                int
 }
 
 func newDaemon(c config, w link, start int64) *daemon {
@@ -145,6 +148,9 @@ func (d *daemon) status(now int64) map[string]any {
 		"probe_rx_bytes": d.probeRX, "probe_tx_bytes": d.probeTX, "probes_accounted": d.accounted,
 		"initial": d.initial, "boundary_ms": round(d.cut), "measured": d.publishedAt, "verified_at": d.evidenceAt,
 		"retry_after": d.retryAfter, "checked": d.checked, "kept": d.kept, "stats": stats,
+	}
+	if d.cfg.anchor.IsValid() {
+		data["anchor"] = d.anchorStatus()
 	}
 	c, r := d.previous[control], d.previous[recheck]
 	if c.Valid > 0 && r.Valid > 0 {
@@ -265,6 +271,10 @@ func (e *engine) receive(pkt segment) {
 
 func (e *engine) resolved(r result) {
 	e.inFlight--
+	if r.opened {
+		e.resolveAnchor(r)
+		return
+	}
 	if a := r.owner.pending[r.port]; a != nil {
 		a.done = true
 		a.success = r.err == nil
@@ -288,7 +298,7 @@ func (e *engine) settle(ds []*daemon) {
 			if err := d.finish(time.Now()); err != nil {
 				log.Print(err)
 			}
-			wait = wait || d.inflight > 0
+			wait = wait || d.inflight+d.opening > 0
 		}
 		if !wait {
 			break
@@ -344,6 +354,9 @@ func (e *engine) sync(now int64) error {
 	if e.fenced == nil {
 		e.fenced = map[endpoint]int64{}
 	}
+	if e.held == nil {
+		e.held = anchorSet{}
+	}
 	for k, v := range e.fenced {
 		if v <= now {
 			delete(e.fenced, k)
@@ -371,7 +384,7 @@ func (e *engine) sync(now int64) error {
 			continue
 		}
 		d := old[c.name]
-		if d == nil || d.cfg.endpoint != c.endpoint || d.link != w || d.cfg.wan != c.wan || d.cfg.exclude != c.exclude || d.cfg.strategy != c.strategy {
+		if d == nil || d.cfg.endpoint != c.endpoint || d.link != w || d.cfg.wan != c.wan || d.cfg.exclude != c.exclude || d.cfg.strategy != c.strategy || d.cfg.anchor != c.anchor {
 			start := max(now+delay, e.fenced[c.endpoint])
 			for _, prev := range e.targets {
 				if prev.cfg.endpoint == c.endpoint {
@@ -382,6 +395,7 @@ func (e *engine) sync(now int64) error {
 				start = max(start, now+cooldown)
 			}
 			d = newDaemon(c, w, start)
+			d.held = e.held
 			d.waitingStart = true
 			scope := d.scope()
 			for _, v := range e.history.daily {
@@ -426,8 +440,13 @@ func (e *engine) sync(now int64) error {
 			e.fenced[d.cfg.endpoint] = now + cooldown
 		}
 		batch.WriteString(create)
+		pinned := map[anchorGroup]bool{}
 		for _, d := range targets {
 			batch.WriteString(d.routeRule())
+			if g, ok := d.anchorScope(); ok && !pinned[g] {
+				pinned[g] = true
+				batch.WriteString(anchorRule(g))
+			}
 		}
 	}
 	batch.WriteString(modify)
@@ -541,6 +560,7 @@ func (e *engine) tick(now int64) error {
 	if err != nil {
 		return err
 	}
+	e.checkAnchors(now)
 	data := map[string]any{}
 	for _, c := range e.config {
 		data[c.name] = map[string]any{"state": "wan_down", "device": c.device, "target": c.address, "port": c.port}
@@ -556,12 +576,16 @@ func (e *engine) tick(now int64) error {
 			return fmt.Errorf("%s: %w", d.id, err)
 		}
 		batch.WriteString(b)
-		data[d.id] = d.status(now)
 	}
 	if batch.Len() > 0 {
 		if err := nft(batch.String()); err != nil {
 			return err
 		}
+	}
+	// Close anchors only once the kernel no longer offers their ports.
+	e.releaseAnchors(now)
+	for _, d := range e.targets {
+		data[d.id] = d.status(now)
 	}
 	// Publish the lower limit in the same tick as the last activation.
 	e.system.warming = e.warming()
@@ -630,6 +654,7 @@ func run() (resultErr error) {
 		if resultErr == nil {
 			e.settle(e.targets)
 		}
+		e.closeAnchors()
 		now := time.Now().Unix()
 		kind := "stop"
 		if resultErr != nil {

@@ -1,0 +1,70 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -eu
+test "$(pwd)" = /root/ci
+test -b /dev/vdc
+test -z "$(ip route show default)"
+for dev in /sys/class/net/*; do test ! -e "$dev/device"; done
+. ./case
+. /etc/openwrt_release
+test "$DISTRIB_ARCH" = x86_64
+test "$DISTRIB_RELEASE" = "$firmware"
+
+dependencies() {
+    if [ "$firmware" = 25.12.7 ]; then
+        : > repos
+        for index in "$PWD"/feed/*/packages.adb; do
+            apk --no-network --repositories-file /dev/null verify "$index"
+            echo "$index" >> repos
+        done
+        apk --no-network --repositories-file "$PWD/repos" add conntrack ip-full kmod-veth kmod-netem kmod-sched-prio tc-tiny
+    else
+        for dir in feed/*; do
+            gzip -dc "$dir/Packages.gz" > "$dir/Packages"
+            usign -V -P /etc/opkg/keys -m "$dir/Packages" -x "$dir/Packages.sig"
+            for file in "$dir"/*.ipk; do
+                digest=$(sha256sum "$file" | cut -d ' ' -f 1)
+                grep -Fqx "SHA256sum: $digest" "$dir/Packages"
+            done
+        done
+        opkg install "$PWD"/feed/*/*.ipk
+    fi
+    conntrack -V
+    command -v jsonfilter
+    ucode -e 'require("ubus"); require("uloop"); require("fs");'
+    test -r /proc/net/nf_conntrack
+}
+
+old_pair() {
+    # The outer kit is pinned by its release SHA-256 on the host.
+    tar xzf ECMPilot-v1.0.0-x86_64.tar.gz
+    sh ECMPilot-1.0.0-x86_64/install.sh install
+    if [ "$firmware" = 25.12.7 ]; then
+        tar xzf ECMPilot-LuCI-v1.0.0-r2-x86_64.tar.gz
+        sh ECMPilot-LuCI-v1.0.0-r2-x86_64/install-panel.sh update
+    fi
+}
+
+new_pair() {
+    cd new
+    usign -V -p ecmpilot.pub -m SHA256SUMS -x SHA256SUMS.sig
+    sha256sum -c SHA256SUMS
+    if [ "$firmware" = 25.12.7 ]; then
+        mkdir keys
+        cp ecmpilot.rsa.pub keys/
+        offline_apk() { apk --no-network --repositories-file /dev/null --keys-dir "$PWD/keys" "$@"; }
+        offline_apk verify ./*.apk
+        offline_apk add --simulate ./*.apk
+        offline_apk add ./*.apk
+    else
+        opkg --noaction install ./*.ipk
+        opkg install ./*.ipk
+    fi
+}
+
+case "$1" in
+    deps) dependencies ;;
+    old) old_pair ;;
+    new) new_pair ;;
+    *) exit 2 ;;
+esac

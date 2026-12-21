@@ -172,7 +172,7 @@ def checksums(out, keys):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--arch", choices=ARCHES, default="x86_64")
+    parser.add_argument("--arch", choices=ARCHES + ["all"], default="x86_64")
     parser.add_argument("--format", choices=["apk", "ipk", "both"], default="both")
     parser.add_argument("--out", type=Path, default=ROOT / "out")
     parser.add_argument("--keys", type=Path, help="Directory containing the dedicated release keys")
@@ -185,20 +185,21 @@ def main():
     keys = args.keys.resolve() if args.keys else None
     if keys and keys.is_relative_to(ROOT):
         parser.error("Keep signing keys outside the source tree")
-    out = args.out.resolve() / args.arch
-    out.mkdir(parents=True, exist_ok=True)
-    if any(out.iterdir()):
-        parser.error(f"Use an empty output directory: {out}")
-    with tempfile.TemporaryDirectory() as temp:
-        for name in ([CORE] if args.core_only else [CORE, PANEL]):
-            stage = Path(temp) / name
-            payload(stage, name, version, args.arch)
-            if args.format in ["both", "ipk"]:
-                ipk(stage, name, version, args.arch, out)
-            if args.format in ["both", "apk"]:
-                apk(stage, name, version, args.arch, out, keys)
-    checksums(out, keys)
-    print(out)
+    for arch in ARCHES if args.arch == "all" else [args.arch]:
+        out = args.out.resolve() / arch
+        out.mkdir(parents=True, exist_ok=True)
+        if any(out.iterdir()):
+            parser.error(f"Use an empty output directory: {out}")
+        with tempfile.TemporaryDirectory() as temp:
+            for name in ([CORE] if args.core_only else [CORE, PANEL]):
+                stage = Path(temp) / name
+                payload(stage, name, version, arch)
+                if args.format in ["both", "ipk"]:
+                    ipk(stage, name, version, arch, out)
+                if args.format in ["both", "apk"]:
+                    apk(stage, name, version, arch, out, keys)
+        checksums(out, keys)
+        print(out)
 
 
 if __name__ == "__main__":

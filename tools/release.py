@@ -76,31 +76,31 @@ def main():
     parser.add_argument("--packages", type=Path, required=True, help="Output root from build.py")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--keys", type=Path, required=True)
-    parser.add_argument("--arch", choices=ARCHES, default="x86_64")
+    parser.add_argument("--arch", choices=ARCHES + ["all"], default="x86_64")
     parser.add_argument("--npm-cache", type=Path, help="Verified library tarballs from an offline source archive")
     args = parser.parse_args()
     if args.keys.resolve().is_relative_to(ROOT):
         parser.error("Keep signing keys outside the source tree")
     version = (ROOT / "VERSION").read_text().strip()
     tag = f"v{version}"
-    arch = args.arch
-    pkgs = (args.packages / arch).resolve()
-    usign = os.environ.get("USIGN", "usign")
-    apk = os.environ.get("APK", "apk")
-    run(usign, "-V", "-p", (args.keys / "ecmpilot.pub").resolve(), "-m", "SHA256SUMS", "-x", "SHA256SUMS.sig", cwd=pkgs)
-    run("sha256sum", "-c", "SHA256SUMS", cwd=pkgs)
-    with tempfile.TemporaryDirectory() as tmp:
-        shutil.copyfile(args.keys / "ecmpilot.rsa.pub", Path(tmp) / "ecmpilot.rsa.pub")
-        run(apk, "--no-network", "--keys-dir", tmp, "--repositories-file", "/dev/null", "verify",
-            *sorted(pkgs.glob("*.apk")))
     dest = args.out
     dest.mkdir(exist_ok=True, parents=True)
     if any(dest.iterdir()):
         parser.error("Release output must be empty")
-    for name in (CORE, PANEL):
-        for pkg in (f"{name}-{version}-r1-{arch}.apk", f"{name}_{version}-r1_{arch}.ipk"):
-            shutil.copyfile(pkgs / pkg, dest / pkg)
-    (dest / f"ECMPilot-{tag}-{arch}.tar.gz").write_bytes(kit(pkgs, version, version+"-r1", arch, args.keys))
+    for arch in ARCHES if args.arch == "all" else [args.arch]:
+        pkgs = (args.packages / arch).resolve()
+        usign = os.environ.get("USIGN", "usign")
+        apk = os.environ.get("APK", "apk")
+        run(usign, "-V", "-p", (args.keys / "ecmpilot.pub").resolve(), "-m", "SHA256SUMS", "-x", "SHA256SUMS.sig", cwd=pkgs)
+        run("sha256sum", "-c", "SHA256SUMS", cwd=pkgs)
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copyfile(args.keys / "ecmpilot.rsa.pub", Path(tmp) / "ecmpilot.rsa.pub")
+            run(apk, "--no-network", "--keys-dir", tmp, "--repositories-file", "/dev/null", "verify",
+                *sorted(pkgs.glob("*.apk")))
+        for name in (CORE, PANEL):
+            for pkg in (f"{name}-{version}-r1-{arch}.apk", f"{name}_{version}-r1_{arch}.ipk"):
+                shutil.copyfile(pkgs / pkg, dest / pkg)
+        (dest / f"ECMPilot-{tag}-{arch}.tar.gz").write_bytes(kit(pkgs, version, version+"-r1", arch, args.keys))
     (dest / f"ECMPilot-{tag}-source.tar.gz").write_bytes(sources(version, args.npm_cache))
     fingerprint = hashlib.sha256((args.keys / "ecmpilot.pub").read_bytes()).hexdigest()
     notes = (ROOT / f"docs/releases/{tag}.md").read_text().replace("@KEY_SHA256@", fingerprint)

@@ -33,7 +33,7 @@ Use a service that can report incoming connections or ask its provider to compar
 1. Open several independent TCP connections over the same WAN to the same remote address and port. Match them by time and compare the WAN-side source addresses and ports on OpenWrt with those seen by the server.
 2. Close the test connections. Once the port is reusable, reconnect from the same WAN-side source port after different intervals. Record whether the mapping is stable and whether the handshake RTT advantage persists.
 3. Frequent remapping can make a port's previous performance hard to reproduce. When mapping records are unavailable, [observe and retest one target](first-target.md) before [comparing actual traffic](verify.md). A hit alone cannot establish port preservation.
-4. When the public port holds only while another connection from the same source port stays open, the upstream NAT maps endpoint-independently. An [anchor](../reference/target.md#anchor) can keep that mapping for measured ports.
+4. Keep one connection from a WAN-side source port open to the intended anchor endpoint, then connect from the same source port to the target endpoint. When both servers report the same public address and port, the upstream NAT reuses the mapping between these two endpoints, and an [anchor](../reference/target.md#anchor) there can keep it for measured ports. A stable port toward a single remote address does not prove this: address-dependent mapping also reuses ports per remote address (RFC 5382, section 4.1).
 
 ## Pick a service
 

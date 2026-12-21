@@ -132,8 +132,13 @@ def qemu(tmp, system, cpu, icount):
         cmd += ["-machine", "virt", "-cpu", "cortex-a72", "-m", "512M", "-smp", "1" if system == "iw24" else "2",
                 "-append", "root=/dev/vda2 console=ttyAMA0,115200 noinitrd " + common,
                 "-drive", "file=system.img,if=virtio,format=raw,snapshot=on",
-                "-drive", "file=bundle.tar,if=virtio,format=raw,readonly=on",
-                "-netdev", "hubport,id=nic0,hubid=0", "-device", "virtio-net-pci,netdev=nic0,romfile="]
+                "-drive", "file=bundle.tar,if=virtio,format=raw,readonly=on"]
+        if system == "ow25":
+            # This kernel can stall virtio TX on an empty hub. All test traffic
+            # uses the internal veth pair, independent of a board Ethernet NIC.
+            cmd += ["-nic", "none"]
+        else:
+            cmd += ["-netdev", "hubport,id=nic0,hubid=0", "-device", "virtio-net-pci,netdev=nic0,romfile="]
         return cmd, "tar -xf /dev/vdb -C /tmp"
 
     # The Pi kernels use their own storage drivers. Put the guest-only files

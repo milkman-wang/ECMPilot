@@ -2,21 +2,29 @@
 # SPDX-License-Identifier: GPL-3.0-only
 set -eu
 umask 077
+phase=boot
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "CI_FAILURE $phase $rc"; logread | grep -E "ecmp-optimizer|rpcd" | tail -8; fi' EXIT
 grep -qw ecmpilot_ci=1 /proc/cmdline
-test -z "$(ip route show default)"
-test -z "$(ip -6 route show default)"
 cd /tmp/ci
+phase=routes
+# BusyBox ip can also return connected LAN routes for "show default".
+# Check the destination explicitly before ip-full is available.
+for family in -4 -6; do
+    ip "$family" route show > routes
+    awk '$1=="default" || $1=="0.0.0.0/0" || $1=="::/0" || $2=="default" {exit 1}' routes
+done
+phase=identity
 . /etc/openwrt_release
+cpu=$(awk '/^CPU part/{print $NF;exit}' /proc/cpuinfo)
+echo "CI_SYSTEM $DISTRIB_ID $DISTRIB_RELEASE $DISTRIB_ARCH $(uname -r) $(uname -m) $cpu"
 test "$(uname -m)" = aarch64
 test "$DISTRIB_ID" = "$1"
 test "$DISTRIB_RELEASE" = "$2"
 test "$DISTRIB_ARCH" = "$3"
 version=$4
-test "$(awk '/^CPU part/{print $NF;exit}' /proc/cpuinfo)" = "$5"
-echo "CI_SYSTEM $DISTRIB_ID $DISTRIB_RELEASE $DISTRIB_ARCH $(uname -r)"
+test "$cpu" = "$5"
 
 phase=dependencies
-trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "CI_FAILURE $phase $rc"; logread | grep -E "ecmp-optimizer|rpcd" | tail -8; fi' EXIT
 (
     cd feed
     sha256sum -c SHA256SUMS
@@ -46,6 +54,8 @@ trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "CI_FAILURE $phase $rc"; logread | gr
         opkg install ./*.ipk
     fi
 )
+test -z "$(ip route show default)"
+test -z "$(ip -6 route show default)"
 ubus -t 120 wait_for network uci session
 i=0
 until nft list table inet fw4 >/dev/null 2>&1 && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ]; do

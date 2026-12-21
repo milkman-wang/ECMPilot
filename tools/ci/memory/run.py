@@ -189,10 +189,17 @@ def boot(args, work):
         try:
             sel.register(vm.stdout, selectors.EVENT_READ)
             buf, phase = b"", 0
+            enter_retries = 2
             while True:
                 if time.monotonic() > (end if phase == 3 else start + 150):
                     raise TimeoutError(f"Guest timeout, console phase {phase}")
                 if not sel.select(5):
+                    # askconsole can miss the first Enter while loading modules.
+                    # Only retry before any shell command has been sent.
+                    if phase == 1 and enter_retries:
+                        vm.stdin.write(b"\r")
+                        vm.stdin.flush()
+                        enter_retries -= 1
                     continue
                 data = os.read(vm.stdout.fileno(), 16384)
                 if not data:

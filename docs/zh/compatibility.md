@@ -2,7 +2,7 @@
 
 [English](../compatibility.md) · [安装](install.md) · [负载保护](design.md#负载保护)
 
-已发布的套件适用于 **x86_64** 的 OpenWrt 和 ImmortalWrt。查看 `/etc/openwrt_release` 中的 `DISTRIB_RELEASE` 与 `DISTRIB_ARCH`，再选择对应版本。
+使用 OpenWrt 或 ImmortalWrt 时，先核对 `/etc/openwrt_release` 中的 `DISTRIB_RELEASE` 和 `DISTRIB_ARCH`。正式支持 **x86_64**，**ARM64** 为实验性支持。
 
 <!-- interactive -->
 
@@ -17,11 +17,28 @@
 
 需要 Linux 6.6 及以上、fw4、nftables NAT 和 Conntrack。其他补丁版本请核对内核模块和软件源。安装器会检查架构和版本系列，仍需自行核对固件和网络组件。
 
-全新安装使用 [v1.0.0 双包](download.md)，核心与面板均为 `1.0.0-r1`。已有这两个版本时可单独[更新 LuCI 至 1.0.0-r2](download.md#panel-update)。
+全新安装或整套升级使用 [v1.0.1 套件](download.md)，两包均为 `1.0.1-r1`。[独立面板更新](download.md#panel-update)仅适用于旧版 `1.0.0-r1` 双包。
+
+## ARM64 实验支持
+
+`aarch64_generic`、`aarch64_cortex-a53`、`aarch64_cortex-a72`、`aarch64_cortex-a76` 分别提供套件。架构名须与固件完全一致。上表所列系统版本均使用 GitHub Actions 上的 QEMU 验证，未验证实体板卡的驱动、转发性能或硬件卸载。
 
 ## 内存和存储
 
-- 建议至少 **512 MiB** 内存。安装器不限制内存容量。日常可用内存低于 256 MiB 时可能触发降速。
+<a id="memory-tiers"></a>
+
+选设备看标称内存。插件按内核可见的 `MemTotal` 选档，按系统可用的 `MemAvailable` 触发保护。内核预留会使可见总量偏低。请在日常负载下查看 `/proc/meminfo` 中这两项。
+
+| 标称内存 | 内核可见总量 MiB | 低于此值降速 | 低于此值暂停 | 使用建议 |
+| --- | ---: | ---: | ---: | --- |
+| 256 MiB | (192, 256] | 64 MiB | 32 MiB | 轻量使用，先开单目标、库存 32。 |
+| 384 MiB | (256, 384] | 96 MiB | 48 MiB | 适合少量目标，后台负载宜低。 |
+| 512 MiB | (384, 512] | 128 MiB | 64 MiB | 推荐的日常起点。 |
+| 768 MiB | (512, 768] | 192 MiB | 96 MiB | 中间分档规则，未单独跑虚拟机。 |
+| ≥ 1 GiB | > 768 | 256 MiB | 128 MiB | 多服务共存时余量更充裕。 |
+
+256、384、512、1024 MiB 四档在 OpenWrt 25.12.7 x86_64 虚拟机中验证。还需为 LuCI、历史数据和其他服务留出内存。表中阈值指系统可用内存，插件常驻内存另设 24 和 32 MiB 两道保护。标称低于 256 MiB 的设备未验证。可见总量缺失或不超过 192 MiB 时，保留 256/128 MiB 的保守阈值。[负载保护](design.md#负载保护)
+
 - 依赖就绪后两包约占 10 MiB。另留依赖、升级和 `/tmp` 解压空间。
 - 系统及业务、端口历史各最多 64 MiB。写入后需保留 16 MiB 可用空间。要保留完整容量，安装后至少留出 144 MiB，再给系统和升级留余量。小容量闪存需考虑写入寿命。
 
@@ -29,7 +46,7 @@
 
 ## 其他平台
 
-ARM64 暂无正式套件。SNAPSHOT、预发布版及其他架构或版本系列不在支持范围内。请勿跨架构安装。当前仅处理 IPv4 TCP，IPv6 和 UDP 不参与优选。
+SNAPSHOT、预发布版及其他架构或版本系列不在支持范围内。请勿跨架构安装。当前仅处理 IPv4 TCP，IPv6 和 UDP 不参与优选。
 
 ## 常见问题
 

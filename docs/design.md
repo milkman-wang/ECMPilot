@@ -17,7 +17,7 @@ Preferred ports occupy 61000–65535. Ordinary allocation and random controls us
 
 Probes bind to the current source IPv4 address and device, connect with a 2.5-second timeout, then close without application data. A marked local probe retains its chosen source port. The packet observer measures SYN to SYN-ACK. Retransmitted or missing handshakes are counted separately and excluded from the clean RTT distribution. There is no TLS handshake or application health check.
 
-- Cold start draws 96 new ports, followed by batches of up to 32 with a discovery ceiling of 512. All targets share a limit of four concurrent probes, at least 252 ms between launches.
+- Cold start samples 96 new ports, then up to 32 more per batch, with an initial ceiling of 512. The global warm-up limit is 8 starts per second and 8 in flight. Regular work uses 4 and 4. Each target is capped at 4 starts per second and 2 in flight.
 - Auto checks up to 96 recent valid discovery and control samples for two distinct latency bands. When the split is clear, ports in the faster band can qualify immediately. [Band detection](development/algorithm.md)
 - With a continuous distribution, the fastest fifth are candidates. An independent retest must be at least as fast as both the rolling median and the current control median. A suspected baseline shift from a small control batch triggers more sampling before invalidation.
 - The ordinary cycle is 15 minutes after a batch. Low inventory can accelerate replenishment. Rounds normally use up to eight controls and eight retests. Below one quarter of the target this rises to 16 each. Discovery is capped at 96 per maintenance batch. Three consecutive unsuccessful or retransmitted probes defer that target for 15 minutes.
@@ -51,10 +51,10 @@ Compare counter differences for one uninterrupted run. Keep Observe, Pilot and L
 | Mean system CPU | ≥75% | ≥90% |
 | Busiest core softirq | ≥60% | ≥80% |
 | Service memory | ≥24 MiB | ≥32 MiB |
-| Available system memory | <256 MiB | <128 MiB |
+| Available memory, [by RAM tier](compatibility.md#memory-tiers) | Below 64–256 MiB | Below 32–128 MiB |
 | Conntrack usage | ≥60% | ≥80% |
 
-Three consecutive warnings reduce the budget to two concurrent probes with 505 ms spacing. A hard limit pauses selection immediately. Each recovery step needs five uninterrupted healthy minutes. Paused targets first return at reduced speed. A missing Conntrack limit also blocks selection.
+Every 3 consecutive warnings lower the rate and concurrency by one step, from 8 to 4 to 2. The minimum gaps are 126, 252 and 505 ms. A hard limit or an unreadable Conntrack limit pauses probes and preferred assignments. New connections can use ordinary ports. Existing mappings stay in place. Each step requires 5 continuously healthy minutes. A pause clears to 2, then 4. Only unfinished warm-up can return to 8. A new warning restarts the timer.
 
 ## Limits
 

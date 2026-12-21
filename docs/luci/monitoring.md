@@ -16,19 +16,19 @@ Cards show current values. Charts track CPU and peak memory over time. In this s
 | Service resident memory | ≥ 24 MiB | ≥ 32 MiB |
 | System CPU, average | ≥ 75% | ≥ 90% |
 | Highest per-core soft IRQ | ≥ 60% | ≥ 80% |
-| Available system memory | < 256 MiB | < 128 MiB |
+| Available memory, [by RAM tier](../compatibility.md#memory-tiers) | Below 64–256 MiB | Below 32–128 MiB |
 | Conntrack utilization | ≥ 60% | ≥ 80% |
 
-Three consecutive warnings reduce global concurrency to two and space probe starts at least 505 ms apart. A hard threshold or an unreadable Conntrack limit immediately pauses probes and preferred assignments. Matching new flows use ordinary ports. Existing flows keep their mappings.
+Every 3 consecutive warnings lower the rate and concurrency by one step, from 8 to 4 to 2. The minimum gaps are 126, 252 and 505 ms. A hard limit or an unreadable Conntrack limit pauses probes and preferred assignments. New connections can use ordinary ports. Existing mappings stay in place.
 
-Recovery requires five continuously healthy minutes per step. A hard pause first returns to reduced speed. Another five healthy minutes restore the normal rate. Any new warning restarts the timer. A single healthy snapshot is insufficient.
+Each step requires 5 continuously healthy minutes. A pause clears to 2, then 4. Only unfinished warm-up can return to 8. A new warning restarts the timer.
 
 ## Probe cost
 
 | Field | Meaning |
 | --- | --- |
-| Global rate | Starts over the last 60 seconds divided by 60. Normal starts are at least 252 ms apart |
-| Concurrency | Active probes and current limit. All targets share a normal limit of four |
+| Global rate | Starts in the last 60 seconds divided by 60. The average can briefly exceed 4 as warm-up ends. |
+| Concurrency | Active probes and current cap. The shared cap is 8 during warm-up and 4 in normal operation. |
 | Traffic today | Metered transmit and receive bytes since midnight on the router |
 | Metered today | Metered attempts divided by all probe attempts. With partial coverage, the displayed byte total covers only metered probes |
 | WAN table | Bytes sent and received, retests and metering coverage over the selected period. The period may differ from today |

@@ -33,7 +33,7 @@ The default interval is 5 seconds. Other options are 10, 30 or 60 seconds, or pa
 
 ## Offline help and online docs
 
-The [luci-v1.0.0-r2 panel update](../download.md#panel-update) is for installations already running **1.0.0-r1 of both the core and panel**. After updating, open **Help** in Classic or New UI to choose a topic. Both views follow the LuCI language.
+Open **Help** in either dashboard to select a topic. Both views follow the LuCI language. v1.0.1 includes bilingual help. The [standalone update](../download.md#panel-update) is only for x86_64 installations with both packages at **1.0.0-r1**.
 
 ![Offline first-target instructions with related topics and an online documentation link](../assets/guide/en/help.png)
 

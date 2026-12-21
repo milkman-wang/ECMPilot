@@ -134,9 +134,11 @@ for (const name of files) {
 }
 const source = execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'], {encoding:'utf8'})
 for (const file of source.split('\0').filter(Boolean)) {
-  if (!existsSync(file) || file === 'docs/releases/v1.0.0.md') continue
+  if (!existsSync(file)) continue
   if (!/^(?:docs\/|examples\/|tools\/(?:research|docs)\/|README|\.github\/)/.test(file)) continue
-  privacy(file,readFileSync(file))
+  const bytes = readFileSync(file)
+  const template = /^docs\/releases\/v\d+\.\d+\.\d+\.md$/.test(file)
+  privacy(file, template ? Buffer.from(bytes.toString('utf8').replaceAll('@KEY_SHA256@', '')) : bytes)
 }
 if (errors.size) {
   console.error(Array.from(errors).slice(0,14).join('\n'), '\nProblems:', errors.size)

@@ -10,8 +10,8 @@ Pick one service and follow its **actual internet connection**. Answers stay on 
 
 Open **Status → Overview** in LuCI to check the firmware, version and RAM. For the processor architecture, check `DISTRIB_ARCH` in `/etc/openwrt_release`.
 
-- The public kit supports `x86_64` on stable OpenWrt and ImmortalWrt 24.10 and 25.12. Snapshot builds are outside the release scope. The ARM64 kit is still a release candidate.
-- Aim for at least 512 MiB of total RAM. On a device with 384–511 MiB, check that more than 256 MiB remains available under light load. Below 384 MiB there is little headroom. At 256 MiB or less in total, probing may fail to resume after a pause. [System requirements](../compatibility.md)
+- Stable OpenWrt and ImmortalWrt 24.10 and 25.12 support `x86_64`. Only the four listed ARM64 package targets have experimental kits. Snapshot builds are outside the release scope.
+- 256 MiB for light use, 384 MiB for a few targets, 512 MiB recommended and 1 GiB for more headroom. Check available memory against the [memory tiers](../compatibility.md#memory-tiers).
 
 ## Step 2. Check the internet connection
 

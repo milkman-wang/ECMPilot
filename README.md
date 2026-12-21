@@ -17,7 +17,7 @@ A TCP tunnel can spend hours on a slow path. Where equal-cost multipath routing 
 | Requirement | What to check |
 | --- | --- |
 | System | OpenWrt or ImmortalWrt 24.10 or 25.12 with Linux 6.6+, fw4, nftables NAT and Conntrack |
-| Architecture | Published kits target x86_64. Allow 512 MiB RAM or more where possible. |
+| Architecture | x86_64 and four experimental ARM64 variants (QEMU only). 256 MiB for light use, 384 MiB for a few targets, 512 MiB recommended, 1 GiB for more headroom. |
 | Network | The router must control outgoing source ports for matching new IPv4 TCP connections, forwarded or initiated locally. |
 | Service | Use a public IPv4 address or a hostname whose public IPv4 you can verify, a stable TCP port and permission for periodic short connections. |
 
@@ -51,10 +51,10 @@ The field observation was short and used random TCP probes as a reference. Resul
 | --- | --- |
 | `ecmp-optimizer` | Standalone Go service, UCI, procd and ubus |
 | `luci-app-ecmp-optimizer` | Optional LuCI package with the Vue / Naive UI dashboard and classic fallback |
-| `ECMPilot-v1.0.0-x86_64.tar.gz` | Both APK and IPK packages, signed checksums and an installer |
+| `ECMPilot-v1.0.1-<arch>.tar.gz` | Both APK and IPK packages, signed checksums and an installer |
 
-- **New installation.** The [v1.0.0 kit](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0) installs the core and optional LuCI at `1.0.0-r1`. The service starts disabled. Add a target under **Services → ECMPilot**.
-- **LuCI only.** The [1.0.0-r2 update](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) adds bilingual help. Both packages must already be at `1.0.0-r1`. Use the [update's own key and rollback instructions](docs/start/upgrade.md).
+- **New installation.** The [v1.0.1 kit](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1) installs the core and optional LuCI at `1.0.1-r1`. The service starts disabled. Add a target under **Services → ECMPilot**.
+- **v1.0.0 LuCI only · x86_64.** The [1.0.0-r2 update](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) adds bilingual help. Both packages must already be at `1.0.0-r1`. Use the [update's own key and rollback instructions](docs/start/upgrade.md).
 
 ## Reference
 

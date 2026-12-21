@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased · planned for v1.0.1
+## [1.0.1](docs/releases/v1.0.1.md)
 
 - Reserve qualified ports for gaps near the front of the queue and bring a scheduled retest forward when several entries are about to expire.
-- Start frequently used targets first and adjust the interval between starts to the current probe limit. [Algorithm](docs/development/algorithm.md)
+- Start frequently used targets first. Allow up to 8 probes per second during warm-up, then 4 during maintenance. Display both limits in LuCI. [Algorithm](docs/development/algorithm.md)
+- Select memory thresholds by visible RAM. Package four experimental ARM64 variants alongside x86_64. [Test coverage](docs/compatibility.md)
 
-队首出现空位时优先用合格替补补齐，集中到期时可提前复测。常用目标优先启动，启动间隔随探测速率调整。[算法实现](docs/zh/development/algorithm.md)
+合格替补优先补齐队首空位，端口集中到期时可提前复测。常用目标先启动。预热每秒最多 8 次，常规维护 4 次，面板分开展示。按可见总内存调整保护阈值。在 x86_64 之外新增四种实验性 ARM64 套件。[算法](docs/zh/development/algorithm.md) · [验证范围](docs/zh/compatibility.md)
 
 ## [LuCI 1.0.0-r2](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) and handbook
 

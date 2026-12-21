@@ -1,20 +1,20 @@
 # Download ECMPilot
 
-The signed kits support **x86_64 routers running OpenWrt or ImmortalWrt 24.10 or 25.12**. The router must control the outgoing source port for matching new IPv4 TCP connections. The service needs a verifiable public IPv4 address, a stable TCP port and permission for periodic short connections.
+Choose the signed kit for OpenWrt or ImmortalWrt 24.10 or 25.12. **x86_64** is supported. **ARM64** kits are experimental and tested in QEMU only. Check `DISTRIB_ARCH` in `/etc/openwrt_release`.
 
-A public IPv4 address on the WAN is ideal. Behind CGNAT, a routed modem or additional NAT layers, verify that port mappings stay consistent. If faster ports do not stay faster on retest, selection may offer no benefit.
+The router must control the source port of new IPv4 TCP connections. Verify the mapping behind another NAT. Use a stable TCP service that allows probes. [Memory guide](compatibility.md#memory-tiers) · 256 MiB for light use, 384 MiB for a few targets, 512 MiB recommended, 1 GiB for more headroom.
 
 [Check fit](guide/fit.md) · [Pre-installation checklist](start/preflight.md) · [Tested versions](compatibility.md)
 
 ## New installation
 
-**v1.0.0** includes the core and both LuCI views. Both packages are at `1.0.0-r1`. Use the same kit for a core-only installation. [Installation guide](install.md)
+**v1.0.1** includes the core and both LuCI views. Both packages are at `1.0.1-r1`. Use the same kit for a core-only installation. [Installation guide](install.md)
 
 <!-- interactive -->
 
 <a id="panel-update"></a>
 
-## LuCI update only
+## LuCI only for v1.0.0 · x86_64
 
 **1.0.0-r2** adds English and Chinese help to both dashboards. The core and LuCI must **both** be installed at `1.0.0-r1` before updating. The installer updates only LuCI. Save drafts and keep a separate management connection open because reloading rpcd may sign you out. [Update and rollback](start/upgrade.md)
 
@@ -22,7 +22,7 @@ A public IPv4 address on the WAN is ideal. Behind CGNAT, a routed modem or addit
 
 ## Verify the publisher
 
-Use a separate directory for each release. Download the archive, `SHA256SUMS`, `SHA256SUMS.sig` and `ecmpilot.pub` from the same release. Authenticate the release through a trusted channel and compare the output of `sha256sum ecmpilot.pub` with the fingerprint below.
+Save each release in a separate directory. Download the archive, `SHA256SUMS`, `SHA256SUMS.sig` and `ecmpilot.pub` together. Authenticate the release page through a trusted channel. Compare `sha256sum ecmpilot.pub` with the fingerprint in the [v1.0.1 release notes](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1) or the corresponding row below.
 
 | Release and verification files | Public key SHA-256 |
 | --- | --- |

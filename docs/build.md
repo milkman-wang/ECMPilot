@@ -4,7 +4,7 @@
 
 Use a separate Linux build host. The reference tools are Go 1.27.5, Node.js 24 with npm 11, Python 3.12, Git, OpenSSL 3 and GNU tar. Install a C toolchain, CMake, Meson, Ninja, pkg-config, OpenSSL and zlib headers, curl, zstd and fakeroot. The CI job lists Ubuntu package names. The Go modules target Go 1.23 or newer, use the standard library and resolve the shared management code locally.
 
-Use a clean checkout of the release tag or unpack the matching `ECMPilot-v1.0.0-source.tar.gz` after verifying its signed checksum. Work from the project root. Use a new directory outside the checkout for keys.
+Use a clean checkout of the release tag or unpack the matching `ECMPilot-v1.0.1-source.tar.gz` after verifying its signed checksum. Work from the project root. Use a new directory outside the checkout for keys.
 
 ```sh
 set -eu
@@ -32,7 +32,7 @@ python3 tools/build.py --keys "$work/keys" --out "$work/packages"
 
 `tools/host-tools.sh` verifies the archive hashes of apk-tools 3.0.5 and usign before building them. For disconnected builds, place the two named archives in `$work/host` beforehand. The full release source includes exact npm registry distributions under `vendor/npm`. The native esbuild executable for the build host is a separate tool. To populate an offline npm cache, use the lockfile to verify all distributions, including that executable's platform package, and run `npm ci` with a prefilled cache and `--offline`. The ordinary commands above use the public registries.
 
-For a standalone service, omit the Node.js steps and add `--core-only` to `tools/build.py`. The options `--format ipk` and `--format apk` limit output. The default architecture is `x86_64`. Other `--arch` values are [experimental](compatibility.md). Use a fresh output directory per build. Non-root APK builds need fakeroot to set package ownership.
+For a standalone service, omit the Node.js steps and add `--core-only` to `tools/build.py`. The options `--format ipk` and `--format apk` limit output. The default architecture is `x86_64`. Use `--arch all` on both build and release commands for x86_64 and the four [experimental ARM64 kits](compatibility.md). Use a fresh output directory per build. Non-root APK builds need fakeroot to set package ownership.
 
 ## Distribution
 

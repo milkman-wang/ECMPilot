@@ -4,7 +4,7 @@
 
 使用独立 Linux 构建机。参考环境为 Go 1.27.5、Node.js 24、npm 11、Python 3.12、Git、OpenSSL 3 和 GNU tar。安装 C 工具链、CMake、Meson、Ninja、pkg-config、OpenSSL 和 zlib 开发包、curl、zstd、fakeroot。Ubuntu 包名见工作流。Go 模块声明最低 Go 1.23，使用标准库和本地管理模块。
 
-检出对应版本的干净源码，或按签名清单验证后解压 `ECMPilot-v1.0.0-source.tar.gz`。在项目根目录执行命令。签名密钥保存在源码树以外的新目录。
+检出对应版本的干净源码，或按签名清单验证后解压 `ECMPilot-v1.0.1-source.tar.gz`。在项目根目录执行命令。签名密钥保存在源码树以外的新目录。
 
 ```sh
 set -eu
@@ -32,7 +32,7 @@ python3 tools/build.py --keys "$work/keys" --out "$work/packages"
 
 `tools/host-tools.sh` 校验 apk-tools 3.0.5 和 usign 的源码包哈希后编译。离线构建可提前把脚本中指定的两个压缩包放入 `$work/host`。完整发行源码在 `vendor/npm` 附带对应 npm 库归档，构建机使用的 esbuild 平台可执行文件另备。离线时按锁文件核验各归档和平台包，预填 npm 缓存，再用 `npm ci --offline` 安装。上方普通流程会访问公开软件源。
 
-仅构建核心时可跳过 Node.js 步骤，给 `tools/build.py` 增加 `--core-only`。`--format ipk` 或 `--format apk` 可限制格式。默认架构为 `x86_64`，其他 `--arch` 参数属于[实验范围](compatibility.md)。每次构建使用空输出目录。非 root 打包 APK 时通过 fakeroot 设置文件属主。
+仅构建核心时可跳过 Node.js 步骤，给 `tools/build.py` 增加 `--core-only`。`--format ipk` 或 `--format apk` 可限制格式。默认架构为 `x86_64`。构建和发布命令均加上 `--arch all`，可同时生成 x86_64 和四种[实验性 ARM64 套件](compatibility.md)。每次构建使用空输出目录。非 root 打包 APK 时通过 fakeroot 设置文件属主。
 
 ## 发行
 

@@ -1,4 +1,12 @@
-# 更新记录
+# 发布记录
+
+## v1.0.1 · x86_64 和实验性 ARM64
+
+核心与面板均为 `1.0.1-r1`。常用目标优先预热，全局每秒最多探测 8 次，常规维护回到 4 次。合格替补优先补齐队首空位，端口集中到期时可提前复测。保留普通回退和 125 秒冷却。
+
+核心按 `MemTotal` 选择内存档位，以 `MemAvailable` 判断当前压力。256、384、512 和 1024 MiB 均在 x86_64 虚拟机验证。四种 ARM64 架构仅经 QEMU 验证。两版面板均包含双语帮助，分开展示预热与常规上限。
+
+[下载](../download.md) · [发行说明与签名](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1) · [兼容性](../compatibility.md) · [升级与回退](../start/upgrade.md#full-upgrade)
 
 ## LuCI 1.0.0-r2 · x86_64
 

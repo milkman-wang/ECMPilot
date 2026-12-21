@@ -1,6 +1,6 @@
 # Target options
 
-Use a named `config target` section. Names have 1–32 ASCII letters, digits or underscores. Reserve `main` for the service. Keep names stable for history and drafts. These are the v1.0.0 rules.
+Use a named `config target` section. Names have 1–32 ASCII letters, digits or underscores. Reserve `main` for the service. Keep names stable for history and drafts. These are the v1.0.1 rules.
 
 `—` means unset. `*` means required in hand-written UCI.
 

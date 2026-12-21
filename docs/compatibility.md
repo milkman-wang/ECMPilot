@@ -2,7 +2,7 @@
 
 [简体中文](zh/compatibility.md) · [Installation](install.md) · [Resource protection](design.md#load-protection)
 
-Published kits support **x86_64** versions of OpenWrt and ImmortalWrt. Check `DISTRIB_RELEASE` and `DISTRIB_ARCH` in `/etc/openwrt_release` before choosing a kit.
+For OpenWrt and ImmortalWrt, match both `DISTRIB_RELEASE` and `DISTRIB_ARCH` in `/etc/openwrt_release`. **x86_64** is fully supported. **ARM64** support is experimental.
 
 <!-- interactive -->
 
@@ -17,11 +17,28 @@ Published kits support **x86_64** versions of OpenWrt and ImmortalWrt. Check `DI
 
 Use Linux 6.6 or later with fw4, nftables NAT and Conntrack. Check kernel modules and package feeds on other patch releases. The installer checks architecture and release family. Verify the firmware and network stack separately.
 
-For a fresh installation, use the [v1.0.0 kit](download.md). Both the core and dashboard are `1.0.0-r1`. With those versions in place, you can [update LuCI alone to 1.0.0-r2](download.md#panel-update).
+Use the [v1.0.1 kit](download.md) for a new installation or a full upgrade. Both packages are `1.0.1-r1`. The [standalone LuCI update](download.md#panel-update) only applies to the original `1.0.0-r1` pair.
+
+## Experimental ARM64
+
+`aarch64_generic`, `aarch64_cortex-a53`, `aarch64_cortex-a72`, `aarch64_cortex-a76` are separate package targets. Use the exact name from the firmware. The four versions above were tested with QEMU in GitHub Actions. Board drivers, forwarding performance and hardware offload on physical devices remain unverified.
 
 ## Memory and storage
 
-- **512 MiB** or more is recommended. The installer has no RAM minimum. Probes can slow down below 256 MiB of available memory.
+<a id="memory-tiers"></a>
+
+Nominal RAM helps size the router. The service selects a reserve from kernel-visible `MemTotal` and reacts to `MemAvailable`. Kernel reservations can make the visible total smaller. Check both fields in `/proc/meminfo` under the usual workload.
+
+| Nominal RAM | Visible total in MiB | Slow below | Pause below | Suggested use |
+| --- | ---: | ---: | ---: | --- |
+| 256 MiB | (192, 256] | 64 MiB | 32 MiB | Light use. Start with one target and a pool of 32. |
+| 384 MiB | (256, 384] | 96 MiB | 48 MiB | A few targets with little background load. |
+| 512 MiB | (384, 512] | 128 MiB | 64 MiB | Recommended starting point for regular use. |
+| 768 MiB | (512, 768] | 192 MiB | 96 MiB | Intermediate rule, no separate guest run. |
+| ≥ 1 GiB | > 768 | 256 MiB | 128 MiB | More room for multiple services. |
+
+The 256, 384, 512 and 1024 MiB checks used virtual x86_64 routers running OpenWrt 25.12.7. Allow extra memory for LuCI, history and other services. These thresholds apply to available system memory. The service has separate RSS limits of 24 and 32 MiB. Totals below 256 MiB are outside the tested device range. Missing totals or visible totals of 192 MiB or less keep the conservative 256/128 MiB limits. [Load protection](design.md#load-protection)
+
 - With dependencies installed, both packages use about 10 MiB. Leave room for dependencies, upgrades and unpacking in `/tmp`.
 - Service and traffic history and port history can each use up to 64 MiB. Writes must leave 16 MiB free. To allow both stores to fill, keep at least 144 MiB free after installation, plus headroom for the system and upgrades. Consider write endurance on small flash devices.
 
@@ -29,7 +46,7 @@ For a fresh installation, use the [v1.0.0 kit](download.md). Both the core and d
 
 ## Other platforms
 
-No ARM64 kit has been released. SNAPSHOT, prereleases and other architectures or release families are outside support. Avoid cross-architecture installs. Selection applies to IPv4 TCP only. IPv6 and UDP traffic is outside its scope.
+SNAPSHOT, prereleases and other architectures or release families are outside support. Avoid cross-architecture installs. Selection applies to IPv4 TCP only. IPv6 and UDP traffic is outside its scope.
 
 ## Frequently asked questions
 

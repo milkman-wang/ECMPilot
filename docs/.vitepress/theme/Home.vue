@@ -1,6 +1,7 @@
 <script setup>
 import { ArrowRight, ArrowUpRight, Download, ChevronRight, CircleCheck, CircleMinus, GitPullRequest, Route, Network, Server, Globe, Cable, ShieldCheck } from '@lucide/vue'
 import { contentInfo, repository } from './paths'
+import { armKits, fullRelease, memoryTiers } from './lab/selfCheck.js'
 import HeroNetwork from './HeroNetwork.vue'
 import TaskLinks from './widgets/TaskLinks.vue'
 const { root, zh, text: t } = contentInfo()
@@ -20,14 +21,15 @@ const cases = [
       <div class="hero wrap">
         <div class="intro">
           <a class="release" :href="root+'development/changes'">
-            <span>v1.0.0</span> OpenWrt · ImmortalWrt <ChevronRight :size="14"/>
+            <span>{{ fullRelease.tag }}</span> OpenWrt · ImmortalWrt <ChevronRight :size="14"/>
           </a>
           <h1 v-if="zh">为 TCP 新连接<br><span>优选低延迟路径</span></h1>
           <h1 v-else>Find a faster path<br><span>for new TCP flows</span></h1>
           <p>{{ t('ECMPilot measures source ports on your current WAN. New proxy, tunnel and cross-region connections can use a faster port. Existing sessions keep their mapping.', 'ECMPilot 在当前出口线路上测量源端口，为代理、隧道和跨地域服务的新连接优选低延迟端口。已有连接保持原映射。') }}</p>
           <dl class="requirements">
             <div><dt>{{t('System','系统')}}</dt><dd>OpenWrt / ImmortalWrt · 24.10 {{t('or','或')}} 25.12</dd></div>
-            <div><dt>{{t('CPU','架构')}}</dt><dd>x86_64</dd></div>
+            <div><dt>{{t('CPU','架构')}}</dt><dd>x86_64<template v-if="armKits.length"> · {{ t('ARM64 (experimental)', 'ARM64（实验性）') }}</template></dd></div>
+            <div v-if="memoryTiers"><dt>{{t('RAM','内存')}}</dt><dd>{{ t('256 MiB for light use · 512 MiB recommended', '轻量 256 MiB · 推荐 512 MiB') }}</dd></div>
             <div><dt>{{t('Network','网络')}}</dt><dd>{{t('The router must control outgoing IPv4 TCP source ports. A public WAN IPv4 is ideal. With CGNAT or another NAT upstream, check that port mappings are stable.', '路由器能指定 IPv4 TCP 源端口，推荐 WAN 直接持有公网 IPv4。CGNAT、光猫路由或多层 NAT 需先验证端口映射稳定性。')}}</dd></div>
             <div><dt>{{t('Service','业务')}}</dt><dd>{{t('A public IPv4 or verifiable hostname, a stable TCP port and permission for periodic short connections.', '远端公网 IPv4 可核实，TCP 端口稳定，允许定期短连接。')}}</dd></div>
           </dl>

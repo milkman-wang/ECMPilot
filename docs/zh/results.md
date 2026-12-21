@@ -47,7 +47,7 @@
 | 定时复测，0.1.0-r18 与 0.1.0-r23 | 14 个目标，6 批，间隔 150 至 3,210 秒 | 1,344 次复测中 1,256 次快于同期对照中位数 |
 | 生产观察，0.2.0-r1 | 24 个目标，一次短期运行内分两段抓包 | 实际业务负载下的新连接命中率和握手延迟 |
 
-以上实验独立统计。[稳定性与复用](evaluation/stability.md)列出了适用范围及长期数据缺口。公开版 v1.0.0 安装包另做了[隔离验证](compatibility.md)。探测、转发、存储和 LuCI 消耗见[运行开销](evaluation/overhead.md)。
+以上实验独立统计。[稳定性与复用](evaluation/stability.md)列出了适用范围及长期数据缺口。公开版 v1.0.0 安装包另做了[隔离验证](development/compatibility-report.md#v100)。探测、转发、存储和 LuCI 消耗见[运行开销](evaluation/overhead.md)。
 
 <a id="复算快照"></a>
 

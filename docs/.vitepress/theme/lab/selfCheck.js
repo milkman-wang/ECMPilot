@@ -1,3 +1,31 @@
+import fullRelease from '../../../public/releases.json' with { type: 'json' }
+
+// Only exact full-kit names in the published manifest qualify. Never use a
+// standalone package or the source archive to infer installation support.
+export { fullRelease }
+const architectures = ['x86_64', 'aarch64_generic', 'aarch64_cortex-a53', 'aarch64_cortex-a72', 'aarch64_cortex-a76']
+export const kits = new Map()
+for (const arch of architectures) {
+  const file = fullRelease.assets.find(asset => asset.name === 'ECMPilot-' + fullRelease.tag + '-' + arch + '.tar.gz')
+  if (file) kits.set(arch, file)
+}
+export const armKits = [...kits.keys()].filter(arch => arch.startsWith('aarch64_'))
+export const memoryTiers = fullRelease.tag !== 'v1.0.0' && kits.has('x86_64')
+
+function blockers(a, t) {
+  const notes = []
+  if (a.firmware === 'other' || a.release === 'other')
+    notes.push(t('支持 OpenWrt 和 ImmortalWrt 24.10、25.12 稳定版。', 'Use stable OpenWrt or ImmortalWrt 24.10 or 25.12.'))
+  if (a.arch === 'arm64' && !armKits.length)
+    notes.push(t('ARM64 套件尚未发布。', 'No ARM64 kit has been released.'))
+  else if (a.arch === 'other' || (a.arch === 'arm64' && a.packageArch && a.packageArch !== 'unknown' && !armKits.includes(a.packageArch)) ||
+    (a.arch === 'x86_64' && !kits.has('x86_64')))
+    notes.push(t('没有匹配此架构的套件。', 'No kit matches this architecture.'))
+  if (memoryTiers && a.memory === 'small')
+    notes.push(t('标称内存低于 256 MiB，未验证。', 'Devices with less than 256 MiB of RAM are untested.'))
+  return notes
+}
+
 export function checkSteps(t, a = {}) {
   function question(key, label, hint, options, optional = false) {
     return { key, label, hint, options: optional ? options : { ...options, unknown: t('不确定', 'Unsure') }, optional }
@@ -20,10 +48,17 @@ export function checkSteps(t, a = {}) {
         question('arch', t('处理器架构', 'Processor architecture'), t('查看 /etc/openwrt_release 的 DISTRIB_ARCH。aarch64 属于 ARM64。', 'Read DISTRIB_ARCH in /etc/openwrt_release. An aarch64 build is ARM64.'), {
           x86_64: 'x86_64', arm64: 'ARM64', other: t('其他', 'Other')
         }),
-        question('memory', t('总内存', 'Total RAM'), t('查看设备标称内存，虚拟机看分配量。', 'Check installed RAM or the memory assigned to the VM.'), {
-          small: '≤ 256 MiB', low: '257–383 MiB', middle: '384–511 MiB', normal: '512–1023 MiB', large: '≥ 1 GiB'
-        })
-      ]
+        a.arch === 'arm64' && armKits.length > 0 && question('packageArch', t('软件包架构', 'Package architecture'),
+          t('逐字匹配 /etc/openwrt_release 中的 DISTRIB_ARCH。ARM64 仅在虚拟机验证。', 'Match DISTRIB_ARCH in /etc/openwrt_release exactly. ARM64 testing covers virtual machines only.'), {
+            ...Object.fromEntries(armKits.map(arch => [arch, arch])), other: t('其他', 'Other')
+          }),
+        question('memory', t('标称内存', 'Installed RAM'),
+          t('按设备标称容量或虚拟机分配量选择。运行时可用内存会随负载变化。', 'Use the installed capacity or RAM assigned to the VM. Available memory varies with load.'), {
+            small: memoryTiers ? '≤ 255 MiB' : '≤ 256 MiB',
+            low: memoryTiers ? '256–383 MiB' : '257–383 MiB',
+            middle: '384–511 MiB', normal: '512–1023 MiB', large: '≥ 1 GiB'
+          })
+      ].filter(Boolean)
     },
     {
       title: t('网络连接方式', 'Internet connection'),
@@ -106,7 +141,7 @@ export function checkSteps(t, a = {}) {
       ]
     }
   ]
-  if (a.firmware === 'other' || a.release === 'other' || ['arm64', 'other'].includes(a.arch)) return steps.slice(0, 1)
+  if (blockers(a, t).length) return steps.slice(0, 1)
   if (bypass || noControl || a.wan === 'none' || (privateWan && a.mapping === 'unstable')) return steps.slice(0, 2)
   if (unsupportedTransport || a.permission === 'no' || ['variable', 'unpinned'].includes(a.endpoint)) return steps.slice(0, 3)
   return steps
@@ -124,35 +159,45 @@ export function assess(a, t) {
   const experiment = ['evaluation/experiment', t('自测指南', 'Test for a gain')]
   const unknown = (...keys) => keys.some(key => !a[key] || a[key] === 'unknown')
 
-  const system = { key: 'system', title: t('系统兼容性', 'System compatibility'), notes: [] }
+  const system = { key: 'system', title: t('系统兼容性', 'System compatibility'), notes: blockers(a, t) }
   const network = { key: 'network', title: t('网络部署条件', 'Network readiness'), notes: [] }
   const benefit = { key: 'benefit', title: t('优化收益预期', 'Expected benefit'), notes: [] }
-
-  if (a.firmware === 'other' || a.release === 'other')
-    system.notes.push(t('支持 OpenWrt 和 ImmortalWrt 24.10、25.12 稳定版。', 'Use stable OpenWrt or ImmortalWrt 24.10 or 25.12.'))
-  if (a.arch === 'arm64')
-    system.notes.push(t('ARM64 套件尚未发布。', 'The ARM64 kit is still a release candidate.'))
-  if (a.arch === 'other')
-    system.notes.push(t('目前仅发布 x86_64 套件。', 'Only the x86_64 kit is available.'))
 
   if (system.notes.length) {
     system.state = 'stop'
     system.label = t('超出发布范围', 'Outside release scope')
-  } else if (unknown('firmware', 'release', 'arch', 'memory') || ['small', 'low', 'middle'].includes(a.memory)) {
-    system.state = 'review'
-    system.label = t('需核实', 'Check first')
-    if (unknown('firmware', 'release', 'arch', 'memory'))
-      system.notes.push(t('在系统概览核对设备信息。', 'Confirm the firmware, release, package architecture and RAM.'))
-    if (a.memory === 'small')
-      system.notes.push(t('总内存不超过 256 MiB，探测暂停后可能无法恢复。', 'At 256 MiB or less, probing may be unable to resume after a pause.'))
-    if (a.memory === 'low')
-      system.notes.push(t('内存偏少，建议至少 512 MiB。', 'Memory is tight. Aim for at least 512 MiB.'))
-    if (a.memory === 'middle')
-      system.notes.push(t('轻负载下可用内存宜超过 256 MiB。', 'For light loads, check that more than 256 MiB remains available.'))
   } else {
-    system.state = 'pass'
-    system.label = t('符合发布范围', 'Within release scope')
-    system.notes.push(t('安装前核对内核、依赖和空间。', 'Check the kernel, dependencies and free space before installing.'))
+    const unsure = unknown('firmware', 'release', 'arch', 'memory')
+    const arm = a.arch === 'arm64'
+    const checkRAM = !memoryTiers && ['small', 'low', 'middle'].includes(a.memory)
+    system.state = unsure || arm || checkRAM ? 'review' : 'pass'
+    system.label = system.state === 'pass' ? t('符合发布范围', 'Within release scope') : t('需核实', 'Check first')
+    if (unsure)
+      system.notes.push(t('在系统概览核对设备信息。', 'Confirm the system and device details in LuCI.'))
+    if (arm && unknown('packageArch'))
+      system.notes.push(t('核对 DISTRIB_ARCH 的完整值。', 'Check the exact DISTRIB_ARCH value.'))
+    else if (arm) {
+      if (!unsure) system.label = t('实验性支持', 'Experimental')
+      system.notes.push(t('仅虚拟机验证，实板兼容性待确认。', 'Tested in VMs only. Board compatibility is unverified.'))
+    }
+    if (memoryTiers && !unknown('memory')) {
+      const advice = {
+        low: t('轻量使用，留意可用内存。', 'Use light workloads and check available RAM.'),
+        middle: t('适合少量目标，留意可用内存。', 'Use a few targets and check available RAM under load.'),
+        normal: t('达到推荐内存容量。', 'Meets the recommended RAM capacity.'),
+        large: t('内存充裕。', 'Ample installed RAM.')
+      }
+      system.notes.push(advice[a.memory])
+    } else if (checkRAM) {
+      const advice = {
+        small: t('总内存不超过 256 MiB，测速暂停后可能无法恢复。', 'At 256 MiB or less, tests may fail to resume after a pause.'),
+        low: t('内存偏少，建议至少 512 MiB。', 'Memory is tight. Aim for at least 512 MiB.'),
+        middle: t('轻负载下可用内存宜超过 256 MiB。', 'For light loads, check that more than 256 MiB remains available.')
+      }
+      system.notes.push(advice[a.memory])
+    } else if (!unsure && !arm) {
+      system.notes.push(t('安装前核对内核、依赖和空间。', 'Check the kernel, dependencies and free space before installing.'))
+    }
   }
 
   function issue(state, link, note) {

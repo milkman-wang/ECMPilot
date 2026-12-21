@@ -1,6 +1,6 @@
 # 命令与接口
 
-适用于 v1.0.0 和面板 API 1。快照包含端点和配置元数据，命令输出仅在本地查看。
+适用于 v1.0.1 和面板 API 1。快照包含端点和配置元数据，命令输出仅在本地查看。 `probe_warmup` 和 `probe_limit` 分别表示预热状态与当前上限。在 `system` 中，将 `AvailableKiB` 与 `MemoryWarnKiB`、`MemoryStopKiB` 对照。按 `MemTotalKiB` 选档。
 
 ## 读取当前状态
 

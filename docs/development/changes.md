@@ -1,5 +1,13 @@
 # Release history
 
+## v1.0.1 · x86_64 and experimental ARM64
+
+The core and LuCI are both `1.0.1-r1`. Frequently used targets start first. Warm-up allows up to 8 probes per second, then drops to 4. Qualified spares cover gaps near the front of the queue. The service can start a planned retest early when several ports approach expiry. Ordinary fallback and the 125-second cooldown remain in force.
+
+The service chooses memory thresholds from `MemTotal` and checks `MemAvailable` under load. The 256, 384, 512 and 1024 MiB runs used virtual x86_64 routers. The four ARM64 targets were tested under QEMU only. The two dashboards include bilingual help and separate warm-up and maintenance limits.
+
+[Download](../download.md) · [Changes and signatures](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1) · [Compatibility](../compatibility.md) · [Upgrade and rollback](../start/upgrade.md#full-upgrade)
+
 ## LuCI 1.0.0-r2 · x86_64
 
 This standalone update requires both the core and LuCI at `1.0.0-r1`. It adds English and Chinese help, setup guidance and field descriptions to both dashboards. It leaves the core, routing and targets unchanged. Save drafts and keep a separate management connection open during the rpcd reload.

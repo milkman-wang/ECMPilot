@@ -14,7 +14,7 @@ const showHelp = ref(false)
 const remaining = computed(() => current.value?.questions.filter(q => !q.optional && !answers[q.key]).length ?? 0)
 const guide = computed(() => t('/zh/start/preflight#上游还有-nat-时', '/en/start/preflight#check-an-upstream-nat'))
 function showHint(key: string) {
-  return showHelp.value || answers[key] === 'unknown' || key === 'mapping'
+  return showHelp.value || answers[key] === 'unknown' || key === 'mapping' || key === 'packageArch'
 }
 function choose(key: string, value: string) {
   answers[key] = value
@@ -148,6 +148,7 @@ function reset() {
 }
 .ec-options input:focus-visible + span { outline: 3px solid var(--ec-accent); outline-offset: 2px }
 .ec-options.ec-four { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+[data-key="packageArch"] .ec-options { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .ec-toolbar .ec-title { scroll-margin-top: 100px; font-weight: 600; color: var(--vp-c-text-1) }
 .ec-title:focus { outline: none }
 .ec-actions { display: flex; align-items: center; gap: 4px }
@@ -217,6 +218,9 @@ function reset() {
   .ec-actions { margin-left: auto; gap: 0 }
   .ec-check .ec-actions .ec-reset { padding-inline: 5px }
   .ec-toolbar .ec-title { min-height: 36px; gap: 4px }
+}
+@container tool (max-width: 390px) {
+  [data-key="packageArch"] .ec-options { grid-template-columns: minmax(0, 1fr) }
 }
 @media print {
   .ec-options { display: flex }

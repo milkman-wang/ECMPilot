@@ -1,8 +1,46 @@
 # Compatibility test report
 
-This report covers firmware, package handling and network behavior in v1.0.0. See [system requirements](../compatibility.md) to choose a kit and the [pre-installation checklist](../start/preflight.md) to check your network.
+[System requirements](../compatibility.md) · [Pre-installation checklist](../start/preflight.md) · [v1.0.1 builds and verification jobs](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1)
 
-## Firmware and packages
+## v1.0.1 · x86_64 upgrades
+
+Four GitHub Actions guests ran under KVM with 1024 MiB of RAM and two synthetic TCP targets. The 24.10 guests upgraded the original `1.0.0-r1` pair. The 25.12 guests started with that core and the `1.0.0-r2` dashboard. Both packages ended at `1.0.1-r1`. Settings and system trust stores stayed intact.
+
+| Firmware | First / both targets ready, s | Connected | Preferred | Ordinary | Heartbeats, ordinary / preferred |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OpenWrt 25.12.7 | 260 / 276 | 72 | 32 | 40 | 418 / 285 |
+| OpenWrt 24.10.8 | 260 / 272 | 72 | 27 | 45 | 404 / 281 |
+| ImmortalWrt 25.12.2 | 260 / 272 | 72 | 26 | 46 | 414 / 280 |
+| ImmortalWrt 24.10.7 | 260 / 272 | 72 | 29 | 43 | 403 / 281 |
+
+The 72-connection burst followed warm-up. All 288 connections succeeded. The 114 preferred allocations used the faster simulated class. The other 174 used ordinary ports as the queue ran out. The burst deliberately exceeded the available stock. One additional connection per guest used an ordinary port during restart. Two existing streams per guest continued exchanging data through the upgrade. The unrelated uplink kept its original mapping.
+
+In separate checks on these four firmware versions, both signed `1.0.1-r1` packages were rolled back to the original `1.0.0-r1` pair. The older core and LuCI still read the original settings. Removing the older pair after withdrawal left fw4 and the trust store intact. The plugin's firewall table, executables and RPC registrations were gone.
+
+### Memory pressure
+
+Each guest ran OpenWrt 25.12.7 on x86_64 with two targets. Capacities, thresholds and resident memory below are in MiB. The observed pair records `MemAvailable` when the sampler first saw throttling and a pause. A recorded value can be lower than its threshold.
+
+| Assigned | MemTotal | Slow / pause thresholds | Observed slow / pause | Recovery to 2 + to 4, s | Peak sampled service RSS | History archive, bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 256 | 231.0 | 64 / 32 | 62.3 / 29.4 | 300 + 304 | 12.3 | 8964 |
+| 384 | 356.6 | 96 / 48 | 94.0 / 45.7 | 304 + 300 | 12.5 | 8872 |
+| 512 | 482.6 | 128 / 64 | 126.2 / 62.1 | 300 + 304 | 12.5 | 8889 |
+| 1024 | 985.9 | 256 / 128 | 254.4 / 127.4 | 300 + 304 | 12.6 | 8974 |
+
+After warm-up, the probe limit went from 4 to 2, then 0. No probes started during the pause. A new connection used an ordinary port. With pressure removed, the limit returned to 2 and then 4, and a new connection received a preferred port. Both open connections stayed active. LuCI returned the same thresholds as the core and could read the resource history. Service RSS includes the status helper and excludes separate LuCI requests. Each run returned 13 history rows. Archive sizes are the sum of file lengths after stopping the core. These short runs do not measure browser memory, long-term storage growth or the capacity of a busy physical router.
+
+### Experimental ARM64
+
+Each of the four firmware versions above ran with `aarch64_generic`, `aarch64_cortex-a53`, `aarch64_cortex-a72` and `aarch64_cortex-a76` in QEMU. The 16 checks covered signed installation, matching CPU and package architecture, LuCI, initial exploration, selection and existing connections. All 1,536 initial TCP handshakes succeeded with zero port conflicts. The first preferred connection in each guest used the faster class. The original and preferred streams kept exchanging data. Six guests ran with the default TCG clock. Ten guests needed instruction-based virtual time to keep host emulation overhead from triggering the service CPU guard. The same package and protection thresholds were used. These results cover functionality only. No physical board, throughput or hardware offload results are available.
+
+<a id="v100"></a>
+
+## v1.0.0 · Historical checks
+
+The following measurements used the original packages and fixed memory thresholds. See the v1.0.1 results above for the current behavior.
+
+### Firmware and packages
 
 Each stock image ran in a separate x86_64 virtual machine with 512 MiB of RAM. The public release shipped the core and LuCI at `1.0.0-r1`.
 
@@ -15,7 +53,7 @@ Each stock image ran in a separate x86_64 virtual machine with 512 MiB of RAM. T
 
 All four systems covered standalone core operation, paired installation, API and version detection, TCP handshake measurement, port allocation, restart, upgrade, downgrade and removal. Network checks covered router-originated and forwarded connections, ordinary fallback and traffic outside the configured targets.
 
-## Methods and data
+### Methods and data
 
 An isolated network assigned a fast or slow delay class according to source port parity. Real TCP connections tested how the allocator handled distinct classes. The results cannot predict gains on an ISP path.
 
@@ -29,7 +67,7 @@ An isolated network assigned a fast or slow delay class according to source port
 
 The hit rate includes ordinary fallbacks in the denominator. The preferred-port retest pass rate requires separate counts of repeat measurements on the same ports.
 
-## Upgrades and rollback
+### Upgrades and rollback
 
 A lower internal revision exercised package downgrades and the write guard for mismatched versions. Both 25.12 systems also ran an in-place upgrade and rollback using the original signed core `0.2.0-r1` and LuCI `0.2.0-r7` packages under the same package names. These checks used synthetic targets and site files.
 
@@ -39,7 +77,7 @@ A lower internal revision exercised package downgrades and the write guard for m
 
 Both OpenWrt releases also covered native LuCI navigation, switching between views, existing preference and draft keys, applying changes and read-only access. The original dashboard uses Simplified Chinese. The separate [bilingual dashboard update](../download.md#panel-update) keeps the original core. See [upgrade and rollback](../start/upgrade.md) for versions and procedures.
 
-## Failure cases and operating conditions
+### Failure cases and operating conditions
 
 - **Signature checks.** Stock LuCI on OpenWrt 25.12.7 rejected the project's APK key. The signed kit uses a temporary key directory for each invocation and preserves the system trust store.
 - **Memory pressure.** On a 256 MiB OpenWrt guest, probes slowed down. Added memory pressure triggered a hard pause. Available memory still fell short of the recovery threshold after the extra load ended. Below 256 MiB available triggers a warning, and below 128 MiB triggers a hard pause. Three consecutive warnings reduce the rate. Each recovery step takes 5 healthy minutes.
@@ -48,8 +86,8 @@ Both OpenWrt releases also covered native LuCI navigation, switching between vie
 
 Retention targets are 7 days for resource and individual port records, 30 days for interval data and port summaries, and 90 days for daily totals and events. The service removes older files first when a store fills up. A restart can lose unflushed records from the current hour in runtime storage.
 
-## Scope of the evidence
+### Scope of the evidence
 
-Candidates for `aarch64_generic`, `aarch64_cortex-a53`, `aarch64_cortex-a72` and `aarch64_cortex-a76` each ran in QEMU on all four firmware versions above. There are no published kits, physical board results or performance conclusions for these variants.
+The v1.0.0 ARM64 candidates ran in QEMU on the four firmware versions above. v1.0.0 shipped x86_64 kits only.
 
 “Verified” applies only to the combinations and checks listed here. “Build only” confirms package creation. “Community report” records a user observation. “Unverified” means there is no matching evidence. Other patches, vendor forks, hardware offload and specific physical devices need separate checks.

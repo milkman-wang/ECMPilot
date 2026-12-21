@@ -17,7 +17,7 @@
 | 条件 | 要求 |
 | --- | --- |
 | 系统 | OpenWrt 或 ImmortalWrt 24.10、25.12 系列，Linux 6.6+、fw4、nftables NAT 和 Conntrack |
-| 架构 | 正式安装包支持 x86_64，建议内存至少 512 MiB |
+| 架构 | x86_64 正式支持，四种 ARM64 架构实验性支持，仅经 QEMU 验证。256 MiB 轻量使用，384 MiB 少量目标，推荐 512 MiB，1 GiB 余量更充足。 |
 | 网络 | 路由器能控制匹配业务新建 IPv4 TCP 连接的出口源端口，转发或本机发起均可 |
 | 业务 | 远端公网 IPv4 或可核实公网解析的域名，TCP 端口稳定，允许定期短连接 |
 
@@ -51,10 +51,10 @@
 | --- | --- |
 | `ecmp-optimizer` | 独立 Go 服务、UCI、procd 和 ubus |
 | `luci-app-ecmp-optimizer` | 可选 LuCI 包，含 Vue / Naive UI 新版与经典版 |
-| `ECMPilot-v1.0.0-x86_64.tar.gz` | APK、IPK、签名校验文件和安装脚本 |
+| `ECMPilot-v1.0.1-<arch>.tar.gz` | APK、IPK、签名校验文件和安装脚本 |
 
-- **全新安装**使用 [v1.0.0 套件](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0)，核心和可选 LuCI 均为 `1.0.0-r1`。服务默认关闭。在「服务 → ECMPilot」添加目标。
-- **单独更新面板**可用 [LuCI 1.0.0-r2](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) 增加双语帮助。要求已安装的核心和面板均为 `1.0.0-r1`。请使用[面板更新专用公钥与回退步骤](docs/zh/start/upgrade.md)。
+- **全新安装**使用 [v1.0.1 套件](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1)，核心和可选 LuCI 均为 `1.0.1-r1`。服务默认关闭。在「服务 → ECMPilot」添加目标。
+- **仅更新 v1.0.0 面板 · x86_64**可用 [LuCI 1.0.0-r2](https://github.com/nxtrace/ECMPilot/releases/tag/luci-v1.0.0-r2) 增加双语帮助。要求已安装的核心和面板均为 `1.0.0-r1`。请使用[面板更新专用公钥与回退步骤](docs/zh/start/upgrade.md)。
 
 ## 参考
 

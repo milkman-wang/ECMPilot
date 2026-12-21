@@ -45,7 +45,7 @@ A SYN-ACK cannot identify the physical path or establish application health. Pro
 | Scheduled retests, 0.1.0-r18 and 0.1.0-r23 | 14 targets, six rounds, delays from 150 to 3,210 s | 1,256 of 1,344 retests beat their contemporary control median. |
 | Field deployment, 0.2.0-r1 | 24 targets, two captures within one short run | Allocation and latency of new business connections under real demand. |
 
-These are independent observations. [Stability and reuse](evaluation/stability.md) describes their limits and missing long-term evidence. The public v1.0.0 packages have [separate isolated validation](compatibility.md). [Overhead](evaluation/overhead.md) covers probes, forwarding, storage and LuCI.
+These are independent observations. [Stability and reuse](evaluation/stability.md) describes their limits and missing long-term evidence. The public v1.0.0 packages have [separate isolated validation](development/compatibility-report.md#v100). [Overhead](evaluation/overhead.md) covers probes, forwarding, storage and LuCI.
 
 ## Recalculate the snapshot
 

@@ -54,9 +54,9 @@ ubus call network.interface.wan status
 
 | Item | What to look for |
 | --- | --- |
-| Firmware and architecture | `DISTRIB_ARCH` is `x86_64`. Verified on OpenWrt 25.12.7 and 24.10.8, and ImmortalWrt 25.12.2 and 24.10.7. [Other versions](../compatibility.md) |
+| Firmware and architecture | Match `DISTRIB_ARCH` to the kit. OpenWrt 25.12.7 and 24.10.8, ImmortalWrt 25.12.2 and 24.10.7. [x86_64 and experimental ARM64](../compatibility.md) |
 | Network stack | Linux 6.6 or later, fw4, nftables NAT and Conntrack. Use kernel modules built for your firmware. The dashboard also needs LuCI. |
-| Memory | At least 512 MiB is recommended. The installer has no RAM minimum. Check `MemAvailable` under normal load. Below 256 MiB available, probes may slow down. |
+| Memory | 256 MiB for light use, 384 MiB for a few targets, 512 MiB recommended and 1 GiB for more headroom. Check `MemTotal` and `MemAvailable` against the [memory tiers](../compatibility.md#memory-tiers). |
 | Installation | Both packages use about 10 MiB with dependencies in place. Allow extra space for dependencies, upgrades and unpacking in `/tmp`. |
 | History | Service and traffic history and individual port records can each use up to 64 MiB. To keep both stores full, allow at least 144 MiB free after installation plus room for normal system activity. |
 | WAN | Look for `up` set to true, an IPv4 address and the expected `l3_device`. |

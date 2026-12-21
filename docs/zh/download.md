@@ -1,20 +1,20 @@
 # 下载 ECMPilot
 
-适用于 **OpenWrt 或 ImmortalWrt 24.10、25.12 系列的 x86_64 设备**。路由器需要控制目标业务新建 IPv4 TCP 连接的出口源端口。远端需有可核实的公网 IPv4 和稳定的 TCP 端口，并允许定期短连接。
+适用于 OpenWrt 和 ImmortalWrt 24.10、25.12。**x86_64** 正式支持，**ARM64** 实验性支持，仅经 QEMU 验证。按 `/etc/openwrt_release` 中的 `DISTRIB_ARCH` 选择套件。
 
-推荐 WAN 直接持有公网 IPv4。使用 CGNAT、光猫路由或多层 NAT 时，先验证上游端口映射是否稳定。延迟差异无法复现时，优选可能没有收益。
+路由器需能控制新建 IPv4 TCP 连接的源端口。多层 NAT 下先核对映射，选择允许探测的固定 TCP 服务。[内存建议](compatibility.md#memory-tiers) · 256 MiB 轻量使用，384 MiB 少量目标，推荐 512 MiB，1 GiB 余量更充足。
 
 [适用自检](guide/fit.md) · [安装前检查](start/preflight.md) · [已测版本](compatibility.md)
 
 ## 全新安装
 
-**v1.0.0** 包含核心和两版 LuCI，包版本均为 `1.0.0-r1`。仅安装核心也使用此套件。[安装步骤](install.md)
+**v1.0.1** 包含核心和两版 LuCI，包版本均为 `1.0.1-r1`。仅安装核心也使用此套件。[安装步骤](install.md)
 
 <!-- interactive -->
 
 <a id="panel-update"></a>
 
-## 单独更新 LuCI
+## 仅更新 v1.0.0 面板 · x86_64
 
 **1.0.0-r2** 为新版与经典版面板加入中英文帮助。更新前，核心与面板都须为 `1.0.0-r1`。安装器只更新面板，重载 rpcd 时可能需要重新登录。先保存草稿并保留独立管理连接。[更新与回退](start/upgrade.md)
 
@@ -22,7 +22,7 @@
 
 ## 核验发布者
 
-每套文件单独存放。下载对应压缩包、`SHA256SUMS`、`SHA256SUMS.sig` 和 `ecmpilot.pub`。通过可信渠道确认发布来源，运行 `sha256sum ecmpilot.pub`，对照所选版本的公钥指纹。
+每套文件单独存放。下载对应压缩包、`SHA256SUMS`、`SHA256SUMS.sig` 和 `ecmpilot.pub`。通过可信渠道核实发布来源，运行 `sha256sum ecmpilot.pub`，对照 [v1.0.1 发行说明](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1)或下表对应版本的公钥指纹。
 
 | 发布与校验 | 公钥 SHA-256 |
 | --- | --- |

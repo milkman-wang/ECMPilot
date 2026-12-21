@@ -4,7 +4,7 @@
 
 ## Share the probe budget
 
-Three targets need 288 initial probes, 96 each. With at least 252 ms between starts, the last one starts no earlier than 72.324 seconds after the first. Allow extra time for cooldown and retests. Add targets in small batches with a floor of 32 each, then identify the busy ones.
+The three observe-only targets below each need 96 initial probes. At the regular 252 ms spacing, 287 gaps take at least 72.324 seconds. Staggered starts, cooldown and retesting add time. A target set to optimize can trigger faster warm-up, with a 15-second stagger and 126 ms global spacing. Start with a floor of 32 and review demand before raising it.
 
 ![Illustrative dashboard comparing available stock and fallbacks across targets](../assets/guide/en/overview.png)
 

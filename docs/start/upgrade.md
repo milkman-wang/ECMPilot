@@ -1,6 +1,6 @@
 # Upgrade or roll back a package pair
 
-For a settings mistake, load a saved configuration in **Settings**, review the WAN, address and port, then apply. For bilingual dashboards and offline help, update LuCI alone. New installations start with the [v1.0.0 kit](../install.md).
+For [v1.0.1](../install.md), follow [In-place upgrade](#full-upgrade) to replace both packages. Bilingual help is included. The standalone LuCI update below applies only to the original x86_64 pair. A saved configuration can be restored separately in **Settings**.
 
 <a id="panel-update"></a>
 
@@ -57,6 +57,8 @@ sh install-panel.sh rollback
 ```
 
 Sign in again and check the original interface. Leave the core running and its NAT table in place.
+
+<a id="full-upgrade"></a>
 
 ## In-place upgrade
 

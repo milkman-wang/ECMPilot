@@ -1,6 +1,6 @@
 # 服务参数
 
-`/etc/config/ecmp_optimizer` 中保留一个具名的 `config service 'main'` 段。以下按 v1.0.0 说明。UCI 按字符串保存，类型表示读取时的含义。
+`/etc/config/ecmp_optimizer` 中保留一个具名的 `config service 'main'` 段。以下按 v1.0.1 说明。UCI 按字符串保存，类型表示读取时的含义。
 
 `—` 代表未设置。
 

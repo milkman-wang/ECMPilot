@@ -1,6 +1,6 @@
 # Commands and RPC
 
-These commands describe v1.0.0 and panel API 1. Keep command output local. Snapshots include endpoints and configuration metadata.
+These commands describe v1.0.1 and panel API 1. Keep command output local. Snapshots include endpoints and configuration metadata. The status fields `probe_warmup` and `probe_limit` show warm-up and the current cap. In `system`, compare `AvailableKiB` with `MemoryWarnKiB` and `MemoryStopKiB`. The tier uses `MemTotalKiB`.
 
 ## Read current status
 

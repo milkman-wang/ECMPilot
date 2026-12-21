@@ -26,7 +26,7 @@ Across 9,663 seconds the service attributed bytes to 12,473 of 12,473 marked pro
 
 These are bytes visible to Conntrack. Link framing, encapsulation and unrelated traffic are outside the calculation. When byte accounting is unavailable, check `probes_accounted` alongside attempts. Missing bytes do not establish zero cost.
 
-The public release shares a ceiling of four concurrent probes across all targets and spaces launches by at least 252 ms. Discovery, independent retests and replenishment compete for that budget. [Planning tools](calculators.md) estimate demand from your own traffic.
+The global warm-up limit is 8 starts per second and 8 in flight. Regular work uses 4 and 4. Each target is capped at 4 starts per second and 2 in flight. Measurement here used the earlier four-probe schedule. Count exploration, random controls and retests when estimating load.
 
 ## Forwarding cost
 

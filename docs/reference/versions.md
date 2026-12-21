@@ -6,7 +6,8 @@
 
 | Use | Core | LuCI | Panel API |
 | --- | --- | --- | --- |
-| [Fresh install v1.0.0](../download.md) | `1.0.0-r1` | `1.0.0-r1`, Chinese | 1 |
+| [Full kit v1.0.1](../download.md) | `1.0.1-r1` | `1.0.1-r1`, bilingual | 1 |
+| [Original v1.0.0](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0) | `1.0.0-r1` | `1.0.0-r1`, Chinese | 1 |
 | [Bilingual LuCI update](../download.md#panel-update) | Keep `1.0.0-r1` | Update `1.0.0-r1` to `1.0.0-r2` | 1 |
 
 The update requires both original packages. Check `compatible` in [the snapshot](cli.md) before editing. Matching API numbers alone do not establish package compatibility.

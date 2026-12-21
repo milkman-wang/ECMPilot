@@ -2,9 +2,9 @@
 
 [English](../install.md) · [兼容范围](compatibility.md) · [配置](configuration.md)
 
-先做[安装前检查](start/preflight.md)，再[下载 v1.0.0 签名套件](download.md)。全新安装使用 `x86_64` 双包，核心与 LuCI 均为 `1.0.0-r1`，默认停用且没有目标。
+完成[安装前检查](start/preflight.md)，按 `/etc/openwrt_release` 里的 `DISTRIB_ARCH` 下载 [v1.0.1 签名套件](download.md)。核心与面板均为 `1.0.1-r1`，新装默认停用且没有目标。ARM64 为实验性支持，仅经 QEMU 验证。
 
-两包都已是 `1.0.0-r1` 时，直接[下载双语面板](download.md#panel-update)，按[仅更新 LuCI](start/upgrade.md#panel-update)操作。其他已有安装先看[升级与回退](start/upgrade.md)。
+核对[内存档位](compatibility.md#memory-tiers)。256 MiB 从单目标起步，384 MiB 适合少量目标，推荐 512 MiB 起，1 GiB 可为其他服务保留更多余量。已安装用户参见[升级与回退](start/upgrade.md)。
 
 ## 补齐依赖
 
@@ -19,7 +19,7 @@
 
 ## 校验和安装套件
 
-从同一份 [v1.0.0 发布](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.0)下载 `ECMPilot-v1.0.0-x86_64.tar.gz`、`ecmpilot.pub`、`SHA256SUMS`、`SHA256SUMS.sig`，传到路由器 `/tmp` 下的空目录。先核对发行页身份，将公钥的 SHA-256 与发行说明对照。同一目录下载的公钥本身不能独立证明发布者身份。
+从同一份 [v1.0.1 发布](https://github.com/nxtrace/ECMPilot/releases/tag/v1.0.1)下载 `ECMPilot-v1.0.1-<arch>.tar.gz`、`ecmpilot.pub`、`SHA256SUMS`、`SHA256SUMS.sig`，传到路由器 `/tmp` 下的空目录。先核对发行页身份，将公钥的 SHA-256 与发行说明对照。同一目录下载的公钥本身不能独立证明发布者身份。
 
 ```sh
 sha256sum ecmpilot.pub
@@ -30,13 +30,14 @@ sha256sum ecmpilot.pub
 ```sh
 (
   set -e
-  kit=ECMPilot-v1.0.0-x86_64.tar.gz
+  . /etc/openwrt_release
+  kit="ECMPilot-v1.0.1-${DISTRIB_ARCH}.tar.gz"
   usign -V -p ecmpilot.pub -m SHA256SUMS -x SHA256SUMS.sig
   awk -v name="$kit" '$2 == name { print }' SHA256SUMS > kit.sha256
   test "$(wc -l < kit.sha256)" -eq 1
   sha256sum -c kit.sha256
   tar xzf "$kit"
-  cd ECMPilot-1.0.0-x86_64
+  cd "ECMPilot-1.0.1-${DISTRIB_ARCH}"
   sh install.sh verify
   sh install.sh install
 )
@@ -46,7 +47,7 @@ sha256sum ecmpilot.pub
 
 ## 图形安装
 
-**24.10** 可在可信电脑上完成套件校验和解压。进入「系统 → 软件包 → 上传软件包」，先安装 `ecmp-optimizer_1.0.0-r1_x86_64.ipk`，再安装 `luci-app-ecmp-optimizer_1.0.0-r1_x86_64.ipk`，逐次核对依赖。重新登录后进入「服务 → ECMPilot」。
+**24.10** 将 `<arch>` 换成软件包架构名，可在可信电脑上完成套件校验和解压。进入「系统 → 软件包 → 上传软件包」，先安装 `ecmp-optimizer_1.0.1-r1_<arch>.ipk`，再安装 `luci-app-ecmp-optimizer_1.0.1-r1_<arch>.ipk`，逐次核对依赖。重新登录后进入「服务 → ECMPilot」。
 
 **25.12** 请使用上面的签名套件，再进入 LuCI 配置。默认信任库可能拒绝项目 APK 公钥，保留签名验证。
 

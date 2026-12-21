@@ -172,10 +172,10 @@ def console(tmp, cmd, stage, expect, evidence):
                             stderr=subprocess.STDOUT, bufsize=0)
     log = bytearray()
 
-    def wait(pattern, seconds):
+    def wait(pattern, seconds, offset=0):
         until = time.monotonic() + seconds
         while time.monotonic() < until:
-            if match := re.search(pattern, log):
+            if match := re.search(pattern, log[offset:]):
                 return match
             if select.select([proc.stdout], [], [], 0.5)[0]:
                 chunk = os.read(proc.stdout.fileno(), 65536)
@@ -190,6 +190,34 @@ def console(tmp, cmd, stage, expect, evidence):
             proc.stdin.write(data[i:i+8])
             time.sleep(0.025)
 
+    def launch(line):
+        if not pi_clock:
+            send(line)
+            return
+        # The Pi UART may drop bytes during boot. Only press Enter after
+        # checking the entire echoed command, allowing for terminal wrapping.
+        data = line.encode()
+        for _ in range(3):
+            start = len(log)
+            try:
+                for pos in range(0, len(data), 4):
+                    block = data[pos:pos+4]
+                    offset = len(log)
+                    proc.stdin.write(block)
+                    wait(rb"[\r\n]*".join(re.escape(bytes([ch])) for ch in block), 6, offset)
+                    time.sleep(0.025)
+            except RuntimeError:
+                if proc.poll() is not None:
+                    raise
+            else:
+                if data in log[start:].replace(b"\r", b"").replace(b"\n", b""):
+                    proc.stdin.write(b"\r")
+                    return
+            offset = len(log)
+            proc.stdin.write(b"\x03")
+            wait(rb"root@.*?# ", 10, offset)
+        raise RuntimeError("Pi UART did not echo the full command")
+
     try:
         wait(rb"Please press Enter|init complete|root@.*?# ", 360 if pi_clock else 180)
         # Serial input may arrive while the Pi UART is still being initialized.
@@ -202,18 +230,21 @@ def console(tmp, cmd, stage, expect, evidence):
             except RuntimeError:
                 if proc.poll() is not None or attempt + 1 == attempts:
                     raise
+        if pi_clock:
+            wait(rb"done loading kernel modules from /etc/modules\.d/", 90)
         time.sleep(0.4)
         for _ in range(3):
-            send('echo CI""_READY')
+            offset = len(log)
+            send("pwd")
             try:
-                wait(rb"CI_READY", 5)
+                wait(rb"\n/(?:root)?\r*\n", 8, offset)
                 break
             except RuntimeError:
                 if proc.poll() is not None:
                     raise
         else:
             raise RuntimeError("Guest console not ready")
-        send(f"sleep 4; {stage} && sh /tmp/ci/guest.sh {expect}; echo CI_RC=$?")
+        launch(f"sleep 4; {stage} && sh /tmp/ci/guest.sh {expect}; echo CI_RC=$?")
         if wait(rb"CI_RC=(\d+)", 1050)[1] != b"0":
             raise RuntimeError("Guest validation failed")
         result = re.search(rb"CI_PASS\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", log)
